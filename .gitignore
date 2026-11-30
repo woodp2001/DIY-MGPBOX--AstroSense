@@ -1,0 +1,26 @@
+# Windows & macOS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Visual Studio / .NET Build Artifacts
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.pdb
+*.log
+
+# Temporary Installer Build Staging
+installer/staging/
+installer/output/
+*.tmp
+
+# Arduino IDE
+*.hex
+*.elf
+build/
+
+# Note: dist/AstroSense-Box-Installer-v1.2.0.exe is intentionally kept
+# trackable (<2.5 MB) for direct GitHub release/download convenience.

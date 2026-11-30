@@ -1,0 +1,9 @@
+Item,Module,Recommended Part / Search Keywords,Interface / Pin,Qty,Est Low (USD),Est High (USD),Notes
+1,Microcontroller,Pro Micro ATmega32U4 5V / 16MHz USB-C,USB-C to PC,1,7.00,10.00,Must be 5V / 16MHz version (not 3.3V / 8MHz)
+2,Isolated Relay Module,DC 5V 1-Channel Optocoupler Isolated Relay with HIGH/LOW trigger jumper (SRD-05VDC-SL-C),IN->D10; DC+->+5V; DC-->GND,1,4.00,6.00,CRITICAL: Set trigger jumper to HIGH so mount never glitches on PC boot
+3,10Micron EXT. SWITCH Cable,3.5mm TRS Male Stereo Pigtail (3-6ft stripped/tinned),COM->TIP; NO->RING; SLEEVE=NC,1,4.00,6.00,Never connect SLEEVE to USB GND - preserves galvanic isolation
+4,Weather Sensor,Bosch BME280 I2C Breakout (5V VIN tolerant; 0x76 or 0x77),I2C (D2 SDA / D3 SCL),1,5.00,8.00,Must be genuine BME280 (not BMP280); mount in baffled snorkel chamber
+5,5V UART GPS Module,Beitian BE-220 (M10 38400) or BN-220 / NEO-M8N (9600 NMEA),TX->RXI(D0); VCC->+5V; GND->GND,1,12.00,15.00,Firmware auto-bauds 38400/9600/115200/4800; patch antenna faces UP; leave GPS RX unconnected
+6,Pier Pushbutton (Optional),Round Momentary Pushbutton Switch (Normally Open),D4 (INPUT_PULLUP) to GND,1,2.00,4.00,Optional local pier-side power/reboot switch (plug included if omitted)
+7,USB-C Data Cable,Shielded USB-C Data Cable (must include data wires),PC to Pro Micro,1,4.00,6.00,Single cable supplies all 5V power (~140mA peak) and ASCOM telemetry
+8,Enclosure & Hardware,3D-Printed PETG/ASA Case (STLs in enclosure/) + 4x M3x10mm screws + 26AWG silicone wire,Mechanical / Wiring,1,3.00,5.00,Zero-support print; UV-resistant ASA or PETG recommended for outdoor pier use

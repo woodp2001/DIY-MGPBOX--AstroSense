@@ -1,0 +1,130 @@
+# DIY MGPBOX — AstroSense Box (v1.2)
+
+**DIY Open-Source Alternative to MGPBox: Single-USB-C 10Micron Remote Power/Reset Controller, Weather Station (BME280), GPS (BE-220) & Direct Refraction Sync**  
+*Designed by Patrick Wood (`woodp2001`) — Built for the **10Micron GM1000HPS V2** (and compatible 10Micron HPS mounts)*
+
+[![Version](https://img.shields.io/badge/version-1.2.0-0284c7?style=flat-square)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20ASCOM%206.6%20%2F%207.x-1e3a8a?style=flat-square)](#quick-start-installation)
+[![MCU](https://img.shields.io/badge/MCU-ATmega32U4%20Pro%20Micro%205V-15803d?style=flat-square)](#hardware--wiring)
+[![License: MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](LICENSE)
+
+---
+
+## Overview
+
+**AstroSense Box** combines four essential remote-observatory tools into a single **~\$35–\$45 DIY USB-C box** — with **zero COM port conflicts** alongside N.I.N.A. and **full galvanic isolation** from your 10Micron control box:
+
+1. **Isolated 10Micron Mount Power & Reboot (`EXT. SWITCH`):** Galvanically isolated 5 V dry-contact relay wired across 3.5 mm TRS **Tip ↔ Ring** (`Sleeve = NC`) for momentary Power ON, graceful Linux shutdown (`1.5 s` pulse), and autonomous Soft Reboot cycles — plus an optional local pier momentary pushbutton.
+2. **Live Weather Station (Bosch BME280):** Ambient Temperature (`°C` / `°F`), Barometric Pressure (`hPa`), Relative Humidity (`%`), and Dew Point (`°C` / `°F`) exposed to N.I.N.A. via `ASCOM.TenMicronReset.ObservingConditions`.
+3. **Built-In GPS Receiver (NMEA 0183):** 5 V UART GPS (**Beitian `BE-220` M10 @ 38400 baud** or `BN-220` / `NEO-M8N` / `NEO-6M` @ 9600 baud — auto-baud detected automatically) providing Latitude, Longitude, Elevation, Satellites, HDOP, and UTC time.
+4. **Direct 10Micron Ethernet Refraction & GPS Sync (`TCP Port 3490`):** Periodically pushes live BME280 Temperature (`:SRTMP`) and Pressure (`:SRPRS`) straight into the 10Micron internal atmospheric refraction model and syncs GPS site coordinates (`:St`, `:Sg`, `:Sev`) on demand over Ethernet — running seamlessly beside N.I.N.A.'s 10Micron ASCOM Telescope driver.
+
+---
+
+## Live Monitor GUI & Dark-Mode ASCOM Setup
+
+Both the **ASCOM Switch** driver, **ASCOM ObservingConditions** driver, **System Tray Monitor**, and **TCP 3490 Mount Sync** run inside one single-process ASCOM Local Server (`ASCOM.TenMicronReset.Switch.exe`), sharing one USB-C COM port with zero conflicts.
+
+| Live Monitor & Control Dashboard | Dark-Mode ASCOM Settings Dialog |
+| :---: | :---: |
+| ![AstroSense Box Live Monitor Dashboard](ascom-driver/dashboard_preview.png) | ![AstroSense Box ASCOM Settings](ascom-driver/ascom_settings_preview.png) |
+
+**Dashboard Highlights:**
+- One-click **`°C / °F`** primary unit toggle and rolling **`2h / 4h / 6h`** live telemetry trend graphs (Temperature, Dew Point Spread with dew-warning line, and Barometric Pressure)
+- Auto-detect COM port pulldown with live Refresh
+- Mount power/reboot controls (`Power Pulse`, `Soft Reboot`) with instant **`ABORT`**
+- One-click **Sync Weather Now** & **Sync GPS to Mount** over Ethernet TCP `3490`
+
+---
+
+## Hardware & Wiring
+
+*(Approximate total build cost: ~\$35–\$45 USD)*
+
+![AstroSense Box v1.2 Wiring Diagram](hardware/pro_micro_wiring_diagram.jpg)
+
+| Qty | Part | Connection / Notes | Approx. Cost |
+| :---: | :--- | :--- | :---: |
+| 1 | **Pro Micro ATmega32U4 (5 V / 16 MHz, USB-C)** | Native USB CDC (zero DTR reset glitches) | $7 – $10 |
+| 1 | **DC 5 V 1-Channel Optocoupler Isolated Relay Module** | `IN → D10`, `DC+ → +5V`, `DC- → GND`, **Jumper = `HIGH`** | $4 – $6 |
+| 1 | **3.5 mm TRS Male Stereo Pigtail** | `COM → TIP`, `NO → RING`, **`SLEEVE = NC (DO NOT CONNECT)`** | $4 – $6 |
+| 1 | **Bosch BME280 I2C Breakout (5 V tolerant)** | `SDA → D2`, `SCL → D3` (`0x76`/`0x77`; flags fake `0x58` BMP280) | $5 – $8 |
+| 1 | **5 V UART GPS Module (`BE-220` M10, `BN-220`, or `NEO-M8N`)** | `TX → RXI (D0)`, `VCC → +5V`, `GND → GND`, `RX = NC` *(auto-baud 38400/9600)* | $12 – $15 |
+| 1 | *(Optional)* **Round Momentary Pushbutton (NO)** | `D4` (`INPUT_PULLUP`) ↔ `GND` (local pier power switch) | $2 – $4 |
+| 1 | **Shielded USB-C Data Cable** | Single cable supplies all 5 V power (~140 mA peak) & data | $4 – $6 |
+
+Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv) | Vector schematic: [`hardware/pro_micro_wiring_diagram.svg`](hardware/pro_micro_wiring_diagram.svg)
+
+> **CRITICAL SAFETY RULES (READ BEFORE CONNECTING TO YOUR 10MICRON MOUNT):**
+> 1. **Set the Relay Trigger Jumper to `HIGH` (`H`–`COM`).** In `LOW` mode, the relay can momentarily close during PC reboot or USB enumeration.
+> 2. **Never connect the 3.5 mm TRS `SLEEVE` to USB `GND`.** Leave Sleeve completely disconnected and heat-shrunk to preserve galvanic isolation.
+> 3. **Always complete Section 5 (Mandatory Bench Safety Verification) in [`USER_MANUAL.md`](USER_MANUAL.md)** before plugging into the 10Micron `EXT. SWITCH` port.
+
+---
+
+## 3D-Printable Observatory Enclosure
+
+![AstroSense Box 3D Enclosure Preview](enclosure/astrosense_enclosure_preview.png)
+
+- **Zero-support PETG / ASA design** (`enclosure/astrosense_box_base.stl`, `astrosense_box_lid.stl`, `astrosense_button_plug.stl`, plus parametric OpenSCAD source `astrosense_box.scad`)
+- **Fully-enclosed, bottom-open rain & radiation snorkels** protecting the thermally baffled BME280 chamber from falling rain and dripping dew
+- **Integrated rear `35.0 mm` dovetail/pier mounting flange** (`M6` / `¼"-20` + outer `M5` slots) and **dual underside `18 mm` Velcro / zip-tie strap tunnels**
+- See [`enclosure/PRINT_GUIDE.md`](enclosure/PRINT_GUIDE.md) for recommended PETG/ASA print settings and hardware fasteners.
+
+---
+
+## Quick-Start Installation
+
+### 1. Flash the Pro Micro Firmware (Zero External Libraries!)
+1. Open [`firmware/TenMicronUsbReset/TenMicronUsbReset.ino`](firmware/TenMicronUsbReset/TenMicronUsbReset.ino) in **Arduino IDE 2.x**.
+2. Select **Board:** `Arduino Leonardo` and your Pro Micro's COM port.
+3. Click **Upload**. *(If you see `butterfly_recv`, double-tap `RST` to `GND` twice within 0.5 s right as `Uploading...` starts — full walkthrough in Section 4 of [`USER_MANUAL.md`](USER_MANUAL.md). BME280 I2C driver, auto-baud NMEA 0183 GPS parser, hardware I2C timeout, and 2 s AVR watchdog are all built-in with zero external libraries required.)*
+
+### 2. Install the Windows ASCOM Suite & Live Monitor
+Ensure **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** is installed on your observatory PC, then choose either:
+- **Option A — Standalone Installer (Easiest):** Run [`dist/AstroSense-Box-Installer-v1.2.0.exe`](dist/AstroSense-Box-Installer-v1.2.0.exe). It auto-detects ASCOM Platform 7 or 6, builds cleanly using Windows' built-in `.NET 4.8` compiler (no Visual Studio needed), registers both ASCOM drivers, creates Start Menu/Desktop shortcuts, and installs the PDF User Manual + N.I.N.A. templates.
+- **Option B — From Source Folder:** Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd) (or run `ascom-driver/Build-And-Register.ps1 -Register`).
+
+### 3. Configure N.I.N.A. & Import Sequencer Templates
+- **N.I.N.A. → Equipment → Switch:** Select **`AstroSense Box — 10Micron Switch`**
+- **N.I.N.A. → Equipment → Weather:** Select **`AstroSense Box — Weather (BME280)`**
+- **N.I.N.A. Advanced Sequencer Templates:** Ready-to-import JSON templates for unattended Startup, Graceful Shutdown, and Soft Reboot are included in [`nina-templates/`](nina-templates/README.md).
+- **10Micron Mount Settings:** See the **10Micron GM1000HPS V2 Mount Settings Checklist** in [`USER_MANUAL.md`](USER_MANUAL.md) (or printable [`AstroSense_Box_User_Manual.pdf`](AstroSense_Box_User_Manual.pdf)).
+
+---
+
+## Repository Structure
+
+```text
+├── README.md                                  # This overview page
+├── USER_MANUAL.md                             # Complete User Manual & 10Micron Mount Checklist
+├── AstroSense_Box_User_Manual.pdf             # Printable PDF User Manual
+├── CHANGELOG.md                               # Version history
+├── LICENSE                                    # MIT License
+├── Install-AstroSense-Box.cmd                 # 1-click installer launcher from source
+├── firmware/TenMicronUsbReset/
+│   └── TenMicronUsbReset.ino                  # ATmega32U4 v1.2.0 firmware (zero libraries)
+├── hardware/
+│   ├── pro_micro_wiring_diagram.jpg           # High-res 3080×1880 ANSI/IEEE wiring diagram
+│   ├── pro_micro_wiring_diagram.svg           # Editable vector wiring diagram
+│   └── V1_PARTS_LIST.csv                      # Complete V1.2 Bill of Materials
+├── enclosure/
+│   ├── astrosense_box.scad                    # Parametric OpenSCAD enclosure source
+│   ├── astrosense_box_base.stl                # Base STL (bottom-open rain snorkels + flange)
+│   ├── astrosense_box_lid.stl                 # Lid STL (debossed logo, zero supports)
+│   ├── astrosense_button_plug.stl             # Snap-in front button hole plug STL
+│   ├── astrosense_enclosure_preview.png       # Rendered preview
+│   └── PRINT_GUIDE.md                         # Print settings & assembly notes
+├── ascom-driver/                              # C# ASCOM Local Server (Switch + ObservingConditions + GUI)
+├── nina-templates/                            # N.I.N.A. 3.x Advanced Sequencer JSON templates
+├── installer/                                 # Standalone EXE builder, GUI installer & uninstaller
+└── dist/
+    └── AstroSense-Box-Installer-v1.2.0.exe    # Standalone Windows installer (ASCOM 6 & 7)
+```
+
+---
+
+## License
+
+Released under the **MIT License** — see [`LICENSE`](LICENSE).  
+*Disclaimer: Always bench-verify relay isolation and open-circuit state on boot with a multimeter before connecting any custom hardware to a 10Micron mount.*
