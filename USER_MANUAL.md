@@ -1,6 +1,7 @@
 # AstroSense Box — Complete Step-by-Step User Manual
 **10Micron GM1000HPS V2 Remote Power/Reset, Weather (BME280), GPS (BE-220) & Direct Ethernet Sync**  
-*Hardware, Firmware & Software Rev 1.2.0 — Designed by Patrick Wood*
+*Hardware, Firmware & Software Rev 1.2.0 — Designed by Patrick Wood*  
+*Official GitHub Repository:* [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense)
 
 > [!WARNING]
 > **Mandatory Safety First:** Always complete **Section 5 (Bench Safety Verification)** with a multimeter **before** plugging the 3.5 mm TRS cable into your 10Micron GM1000HPS V2 `EXT. SWITCH` port. Never apply voltage to `EXT. SWITCH`, and always verify the relay trigger jumper is set to **HIGH (`H` + `COM`)**.
@@ -98,6 +99,9 @@ Install these on your Windows 10/11 observatory PC:
 2. **Arduino IDE 2.x** — [https://www.arduino.cc/en/software](https://www.arduino.cc/en/software) *(only needed when flashing or updating the Pro Micro)*
 3. **.NET Framework 4.8** — already built into Windows 10/11 *(no Visual Studio required)*
 4. **N.I.N.A.** + your standard **10Micron ASCOM Telescope Driver** *(for automated imaging)*
+5. **AstroSense Box Files (Firmware & Windows Installer)** — Download from [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense):
+   - Click the green **`<> Code` → `Download ZIP`** button and extract it to a folder on your PC *(recommended — includes the Arduino firmware, Windows installer, wiring diagrams, BOM, and N.I.N.A. templates)*, **or**
+   - Download individual files directly from the **`firmware/`** and **`dist/`** folders (or the **Releases** sidebar).
 
 > [!NOTE]
 > **Zero External Arduino Libraries Required:** Bosch BME280 calibration/compensation math, Magnus-Tetens dew point calculation, and checksummed NMEA 0183 GPS parsing are all built directly into `TenMicronUsbReset.ino`. You do **not** need to install Adafruit, SparkFun, or TinyGPS libraries.
@@ -117,14 +121,17 @@ Before opening Arduino IDE, make sure **no other app** is using the Pro Micro's 
 1. Plug the Pro Micro into your PC using a **USB-C data cable** *(many USB-C charging cables lack data wires and will not appear in Windows)*.
 2. *(Optional check)* Press `Win + X` → **Device Manager** → expand **Ports (COM & LPT)**. Confirm a COM port appears (e.g., `Arduino Leonardo (COM5)` or `USB Serial Device (COM5)`).
 
-### Step 4.3 — Open the Firmware Sketch
-1. Launch **Arduino IDE 2.x**.
-2. Click **File → Open...** and navigate to:
+### Step 4.3 — Download & Open the Arduino Firmware Sketch
+1. **Get the firmware** from GitHub:
+   - Go to [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense), click **`<> Code` → `Download ZIP`**, and extract the ZIP folder on your PC.
+   - *(Direct link to the firmware folder on GitHub: [firmware/TenMicronUsbReset](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/tree/main/firmware/TenMicronUsbReset) — if downloading just `TenMicronUsbReset.ino` individually, save it inside a folder named `TenMicronUsbReset`.)*
+2. Launch **Arduino IDE 2.x**.
+3. Click **File → Open...** and navigate to:
    ```text
    firmware\TenMicronUsbReset\TenMicronUsbReset.ino
    ```
    *(Always keep `TenMicronUsbReset.ino` inside a folder named `TenMicronUsbReset` — Arduino IDE requires the folder name and `.ino` filename to match.)*
-3. Confirm **line 49** near the top of the sketch is uncommented:
+4. Confirm **line 49** near the top of the sketch is uncommented:
    ```cpp
    #define BOARD_PRO_MICRO
    ```
@@ -201,11 +208,16 @@ Do **not** plug the 3.5 mm TRS cable into your 10Micron GM1000HPS V2 until **all
 No Visual Studio installation is required. The single-file Windows Installer automatically detects **ASCOM Platform 7.x** (or 6.6), compiles the `Preferred32Bit` ASCOM Local Server using Windows' built-in `.NET Framework 4.x` compiler, installs into `C:\Program Files\AstroSense Box\`, registers both 64-bit and 32-bit COM/DCOM entries, creates Desktop & Start Menu shortcuts, and registers an Add/Remove Programs uninstaller.
 
 ### Option A — Standalone Graphical Installer (Recommended)
-1. Close any running **AstroSense Box** window (and right-click → **Exit** its System Tray icon if running), plus **ASCOM Diagnostics** and **N.I.N.A.**
-2. Double-click **`dist\AstroSense-Box-Installer-v1.2.0.exe`** *(or `Install-AstroSense-Box.cmd` in the project folder)*.
-3. Approve the Windows UAC Administrator prompt if prompted.
-4. Confirm your detected ASCOM Platform (`7.x` or `6.x`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
-5. Click **Finish** — the **Live Monitor & Control Dashboard** launches automatically at normal user privilege so N.I.N.A. and ASCOM Diagnostics share the process seamlessly.
+1. **Download the Windows Installer:**
+   - Download **`AstroSense-Box-Installer-v1.2.0.exe`** from GitHub:
+     - **Direct download:** [https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.0.exe](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.0.exe)
+     - **Or browse the repo:** Open [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense) → open **`dist/`** → click **`AstroSense-Box-Installer-v1.2.0.exe`** → click the **Download** button *(or grab it from the **Releases** section on the right sidebar)*.
+   - *(If you already extracted the full GitHub ZIP, the file is right inside the `dist\` folder. You do **not** need to run the `.ps1` scripts inside `installer\` — everything is already packed into this one `.exe`.)*
+2. Close any running **AstroSense Box** window (and right-click → **Exit** its System Tray icon if running), plus **ASCOM Diagnostics** and **N.I.N.A.**
+3. Double-click **`AstroSense-Box-Installer-v1.2.0.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
+4. Approve the Windows UAC Administrator prompt if prompted.
+5. Confirm your detected ASCOM Platform (`7.x` or `6.x`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
+6. Click **Finish** — the **Live Monitor & Control Dashboard** launches automatically at normal user privilege so N.I.N.A. and ASCOM Diagnostics share the process seamlessly.
 
 ### Option B — Command-Line Build & Register (Advanced)
 1. Open **Windows PowerShell as Administrator**.

@@ -82,7 +82,7 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 
 ### 2. Install the Windows ASCOM Suite & Live Monitor
 Ensure **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** is installed on your observatory PC, then choose either:
-- **Option A — Standalone Installer (Easiest):** Run [`dist/AstroSense-Box-Installer-v1.2.0.exe`](dist/AstroSense-Box-Installer-v1.2.0.exe). It auto-detects ASCOM Platform 7 or 6, builds cleanly using Windows' built-in `.NET 4.8` compiler (no Visual Studio needed), registers both ASCOM drivers, creates Start Menu/Desktop shortcuts, and installs the PDF User Manual + N.I.N.A. templates.
+- **Option A — Standalone Installer (Easiest):** Download and double-click [`dist/AstroSense-Box-Installer-v1.2.0.exe`](dist/AstroSense-Box-Installer-v1.2.0.exe) *(this single file contains everything — you do not need to run the source scripts in `installer/`)*. It auto-detects ASCOM Platform 7 or 6, builds cleanly using Windows' built-in `.NET 4.8` compiler (no Visual Studio needed), registers both ASCOM drivers, creates Start Menu/Desktop shortcuts, and installs the PDF User Manual + N.I.N.A. templates.
 - **Option B — From Source Folder:** Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd) (or run `ascom-driver/Build-And-Register.ps1 -Register`).
 
 ### 3. Configure N.I.N.A. & Import Sequencer Templates
