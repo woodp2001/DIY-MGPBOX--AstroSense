@@ -6,7 +6,7 @@
     UAC requireAdministrator manifest. Zero third-party tools required!
 #>
 param(
-    [string]$Version = "1.2.1"
+    [string]$Version = "1.3.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +35,8 @@ $copyPlan = @(
     @{ Src = "AstroSense_Box_User_Manual.pdf";                                      Dst = "AstroSense_Box_User_Manual.pdf" },
     @{ Src = "nina-templates\AstroSense_10Micron_Startup.json";                     Dst = "nina-templates\AstroSense_10Micron_Startup.json" },
     @{ Src = "nina-templates\AstroSense_10Micron_Shutdown.json";                    Dst = "nina-templates\AstroSense_10Micron_Shutdown.json" },
+    @{ Src = "nina-templates\AstroSense_10Micron_SmartStartup.json";                Dst = "nina-templates\AstroSense_10Micron_SmartStartup.json" },
+    @{ Src = "nina-templates\AstroSense_10Micron_SmartShutdown.json";               Dst = "nina-templates\AstroSense_10Micron_SmartShutdown.json" },
     @{ Src = "nina-templates\AstroSense_10Micron_SoftReboot.json";                  Dst = "nina-templates\AstroSense_10Micron_SoftReboot.json" },
     @{ Src = "nina-templates\README.md";                                            Dst = "nina-templates\README.md" },
     @{ Src = "Install-AstroSense-Box.cmd";                                          Dst = "Install-AstroSense-Box.cmd" },

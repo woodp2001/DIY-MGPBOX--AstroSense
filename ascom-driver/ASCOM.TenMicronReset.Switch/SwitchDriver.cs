@@ -25,17 +25,21 @@ namespace ASCOM.TenMicronReset
     {
         public const string DriverProgId = "ASCOM.TenMicronReset.Switch";
         public const string DriverDescription = "AstroSense Box — 10Micron Switch";
-        private const short SwitchCount = 3;
+        private const short SwitchCount = 5;
 
-        private const short SwPowerPulse = 0;
-        private const short SwSoftReboot = 1;
-        private const short SwRelayState = 2;
+        private const short SwPowerPulse  = 0;
+        private const short SwSoftReboot  = 1;
+        private const short SwRelayState  = 2;
+        private const short SwMountOnline = 3;
+        private const short SwSmartPower  = 4;
 
         private static readonly string[] SwitchDescriptions =
         {
-            "Momentary 1.5s pulse on 10Micron V2 EXT. SWITCH to turn mount ON or initiate graceful Linux shutdown. Set False to abort.",
-            "Autonomous Soft Reboot Cycle: 1.5s graceful shutdown pulse, waits 35s for red LED off, then 1.5s boot pulse. Set False to abort.",
-            "Read-only real-time telemetry of physical isolated relay contact (True = Closed/Shorted, False = Open)."
+            "Unconditional momentary 1.5s pulse on 10Micron V2 EXT. SWITCH (raw toggle ON/OFF; always works even if mount is frozen). Set False to abort.",
+            "Unconditional autonomous Soft Reboot Cycle: 1.5s graceful shutdown pulse, waits 35s, then 1.5s boot pulse. Set False to abort.",
+            "Read-only real-time telemetry of physical isolated relay contact (True = Closed/Shorted, False = Open).",
+            "Read-only live 10Micron mount reachability over Ethernet TCP:3490 (True = Mount Online, False = Mount Offline or IP unset).",
+            "Idempotent Smart Mount Power (requires Mount IP in Settings): True = Power ON only if Offline; False = Graceful Power OFF only if Online."
         };
 
         private readonly Guid _clientId = Guid.NewGuid();
@@ -101,9 +105,12 @@ namespace ASCOM.TenMicronReset
                 if (Connected)
                 {
                     DeviceStatus st = SharedHardware.GetStatus();
+                    bool mountOnline = SharedHardware.IsMountOnline();
                     states.Add(new StateValue("GetSwitch0", st.IsPulseActive));
                     states.Add(new StateValue("GetSwitch1", st.IsSoftRebootActive));
                     states.Add(new StateValue("GetSwitch2", st.RelayClosed));
+                    states.Add(new StateValue("GetSwitch3", mountOnline));
+                    states.Add(new StateValue("GetSwitch4", mountOnline));
                     states.Add(new StateValue("TimeStamp", DateTime.UtcNow));
                 }
                 return states;
@@ -127,7 +134,7 @@ namespace ASCOM.TenMicronReset
 
         public string DriverVersion
         {
-            get { return "1.2"; }
+            get { return "1.3"; }
         }
 
 #if ASCOM_PLATFORM_7
@@ -175,6 +182,9 @@ namespace ASCOM.TenMicronReset
                     "Abort",
                     "GetStatus",
                     "GetGps",
+                    "MountOnline",
+                    "SmartPowerOn",
+                    "SmartPowerOff",
                     "SyncMountWeather",
                     "SyncMountGps"
                 };
@@ -219,6 +229,15 @@ namespace ASCOM.TenMicronReset
                         CultureInfo.InvariantCulture,
                         "FIX={0};LAT={1:0.000000};LON={2:0.000000};ALT={3:0.0};SATS={4};HDOP={5:0.00};UTC={6}",
                         g.HasFix ? 1 : 0, g.LatitudeDeg, g.LongitudeDeg, g.AltitudeM, g.Satellites, g.Hdop, g.UtcIso);
+
+                case "mountonline":
+                    return SharedHardware.IsMountOnline(forceRefresh: true) ? "ONLINE" : "OFFLINE";
+
+                case "smartpoweron":
+                    return SharedHardware.TriggerSmartPower(turnOn: true);
+
+                case "smartpoweroff":
+                    return SharedHardware.TriggerSmartPower(turnOn: false);
 
                 case "syncmountweather":
                     return SharedHardware.SyncWeatherToMountNow(null, actionParameters);
@@ -310,12 +329,17 @@ namespace ASCOM.TenMicronReset
         public bool CanWrite(short id)
         {
             ValidateId("CanWrite", id);
-            return id != SwRelayState;
+            return id != SwRelayState && id != SwMountOnline;
         }
 
         public bool GetSwitch(short id)
         {
             ValidateId("GetSwitch", id);
+            if (id == SwMountOnline || id == SwSmartPower)
+            {
+                return SharedHardware.IsMountOnline();
+            }
+
             DeviceStatus st = SharedHardware.GetStatus();
 
             switch (id)
@@ -371,7 +395,7 @@ namespace ASCOM.TenMicronReset
         public bool CanAsync(short id)
         {
             ValidateId("CanAsync", id);
-            return id != SwRelayState;
+            return id != SwRelayState && id != SwMountOnline;
         }
 
         public void SetAsync(short id, bool state)
@@ -390,7 +414,7 @@ namespace ASCOM.TenMicronReset
         public bool StateChangeComplete(short id)
         {
             ValidateId("StateChangeComplete", id);
-            if (id == SwRelayState)
+            if (id == SwRelayState || id == SwMountOnline)
             {
                 return true;
             }
@@ -398,7 +422,8 @@ namespace ASCOM.TenMicronReset
             DeviceStatus st = SharedHardware.GetStatus(forceRefresh: true);
             switch (id)
             {
-                case SwPowerPulse: return !st.IsPulseActive;
+                case SwPowerPulse:
+                case SwSmartPower: return !st.IsPulseActive;
                 case SwSoftReboot: return !st.IsSoftRebootActive;
                 default:           return true;
             }
@@ -416,9 +441,15 @@ namespace ASCOM.TenMicronReset
 
         private void ExecuteSwitchBoolean(short id, bool state)
         {
+            if (id == SwSmartPower)
+            {
+                SharedHardware.TriggerSmartPower(state);
+                return;
+            }
+
             if (!state)
             {
-                // Setting any momentary switch to False acts as an immediate safe ABORT
+                // Setting raw momentary switches (0 or 1) to False acts as an immediate safe ABORT
                 SharedHardware.TriggerAbort();
                 return;
             }
@@ -432,7 +463,7 @@ namespace ASCOM.TenMicronReset
                     SharedHardware.TriggerSoftReboot();
                     break;
                 default:
-                    throw new ASCOM.InvalidValueException("Switch", id.ToString(CultureInfo.InvariantCulture), "0 to 1");
+                    throw new ASCOM.InvalidValueException("Switch", id.ToString(CultureInfo.InvariantCulture), "0, 1, or 4");
             }
         }
 
@@ -459,10 +490,10 @@ namespace ASCOM.TenMicronReset
         private void ValidateWritable(string methodName, short id)
         {
             ValidateId(methodName, id);
-            if (id == SwRelayState)
+            if (id == SwRelayState || id == SwMountOnline)
             {
                 throw new ASCOM.MethodNotImplementedException(
-                    methodName + " is not supported on read-only switch " + id + " (Relay Contact State).");
+                    methodName + " is not supported on read-only switch " + id + ".");
             }
         }
 

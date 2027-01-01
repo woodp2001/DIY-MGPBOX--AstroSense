@@ -58,6 +58,7 @@ namespace ASCOM.TenMicronReset
         private bool _dashboardConnected;
         private bool _hasValidGpsFix;
         private int _pollInProgress;
+        private int _mountProbeInProgress;
         private int _actionInProgress;
         private int _pollCycleCount;
         private int _activeSeqTotalMs;
@@ -105,11 +106,14 @@ namespace ASCOM.TenMicronReset
         private readonly Label _lblFsmState;
         private readonly Label _lblRemaining;
         private readonly ProgressBar _prgSequence;
+        private readonly Button _btnSmartOn;
+        private readonly Button _btnSmartOff;
         private readonly Button _btnSoftReboot;
         private readonly Button _btnPowerPulse;
         private readonly Button _btnAbort;
 
         // Mount Ethernet sync panel
+        private readonly Label _lblMountOnlineBadge;
         private readonly Label _lblMountTarget;
         private readonly Label _lblMountSyncStatus;
         private readonly Button _btnPushWeather;
@@ -340,10 +344,12 @@ namespace ASCOM.TenMicronReset
 
             int btnY = 82;
             int btnH = 44;
-            _btnPowerPulse = CreateStyledButton("Power Pulse\r\n(ON / OFF Toggle)", 14, btnY, 234, btnH, Color.FromArgb(2, 132, 199), Color.White);
-            _btnSoftReboot = CreateStyledButton("Reboot Mount\r\n(Graceful Soft Cycle)", 259, btnY, 234, btnH, Color.FromArgb(51, 65, 85), TextPrimary);
-            _btnAbort      = CreateStyledButton("ABORT\r\nOPEN RELAY NOW", 504, btnY, 234, btnH, Color.FromArgb(185, 28, 28), Color.White);
-            pnlPower.Controls.AddRange(new Control[] { _btnPowerPulse, _btnSoftReboot, _btnAbort });
+            _btnSmartOn    = CreateStyledButton("Smart ON\r\n(If Offline)",   14,  btnY, 116, btnH, Color.FromArgb(21, 128, 61), Color.White);
+            _btnSmartOff   = CreateStyledButton("Smart OFF\r\n(If Online)",   138, btnY, 116, btnH, Color.FromArgb(51, 65, 85), TextPrimary);
+            _btnPowerPulse = CreateStyledButton("Raw Pulse\r\n(Toggle)",      262, btnY, 152, btnH, Color.FromArgb(2, 132, 199), Color.White);
+            _btnSoftReboot = CreateStyledButton("Reboot Mount\r\n(Soft Cycle)", 422, btnY, 160, btnH, Color.FromArgb(71, 85, 105), TextPrimary);
+            _btnAbort      = CreateStyledButton("ABORT\r\nOPEN RELAY",        590, btnY, 148, btnH, Color.FromArgb(185, 28, 28), Color.White);
+            pnlPower.Controls.AddRange(new Control[] { _btnSmartOn, _btnSmartOff, _btnPowerPulse, _btnSoftReboot, _btnAbort });
 
             // =================================================================
             // 5. 10MICRON DIRECT ETHERNET SYNC PANEL (TCP PORT 3490)
@@ -357,8 +363,19 @@ namespace ASCOM.TenMicronReset
                 Font = new Font("Consolas", 9.5F, FontStyle.Bold),
                 ForeColor = AccentGreen,
                 Location = new Point(14, 10),
-                Size = new Size(520, 20)
+                Size = new Size(490, 20)
             });
+
+            _lblMountOnlineBadge = new Label
+            {
+                Text = "MOUNT: IP NOT SET",
+                Font = new Font("Consolas", 9F, FontStyle.Bold),
+                ForeColor = TextMuted,
+                TextAlign = ContentAlignment.MiddleRight,
+                Location = new Point(508, 10),
+                Size = new Size(230, 20)
+            };
+            pnlMount.Controls.Add(_lblMountOnlineBadge);
 
             _lblMountTarget = new Label
             {
@@ -405,6 +422,8 @@ namespace ASCOM.TenMicronReset
             _btnWin4h.Click += delegate { SetTrendWindow(4); };
             _btnWin6h.Click += delegate { SetTrendWindow(6); };
             _btnSettings.Click += OnSettingsClick;
+            _btnSmartOn.Click += OnSmartOnClick;
+            _btnSmartOff.Click += OnSmartOffClick;
             _btnSoftReboot.Click += OnSoftRebootClick;
             _btnPowerPulse.Click += OnPowerPulseClick;
             _btnAbort.Click += OnAbortClick;
@@ -622,8 +641,10 @@ namespace ASCOM.TenMicronReset
             DriverSettings cfg = SharedHardware.Settings;
             if (string.IsNullOrWhiteSpace(cfg.MountIpAddress))
             {
-                _lblMountTarget.Text = "Mount IP: Not configured (click Settings... to enable Ethernet TCP:3490 sync)";
+                _lblMountTarget.Text = "Mount IP: Not configured (click Settings... to enable Ethernet TCP:3490 sync & Smart ON/OFF)";
                 _lblMountTarget.ForeColor = TextMuted;
+                _lblMountOnlineBadge.Text = "MOUNT: IP NOT SET";
+                _lblMountOnlineBadge.ForeColor = TextMuted;
             }
             else
             {
@@ -632,6 +653,21 @@ namespace ASCOM.TenMicronReset
                     : "Auto-Sync OFF (manual push)";
                 _lblMountTarget.Text = "Mount: " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + "   |   " + autoText;
                 _lblMountTarget.ForeColor = cfg.MountAutoSyncEnabled ? AccentGreen : TextPrimary;
+                if (!SharedHardware.HasValidMountProbe)
+                {
+                    _lblMountOnlineBadge.Text = "MOUNT: CHECKING...";
+                    _lblMountOnlineBadge.ForeColor = TextMuted;
+                }
+                else if (SharedHardware.CachedMountOnline)
+                {
+                    _lblMountOnlineBadge.Text = "MOUNT: ONLINE (TCP:" + cfg.MountTcpPort + ")";
+                    _lblMountOnlineBadge.ForeColor = AccentGreen;
+                }
+                else
+                {
+                    _lblMountOnlineBadge.Text = "MOUNT: OFFLINE";
+                    _lblMountOnlineBadge.ForeColor = AccentAmber;
+                }
             }
 
             string lastSync = SharedHardware.LastMountSyncSummary;
@@ -686,6 +722,9 @@ namespace ASCOM.TenMicronReset
             _btnRefreshPorts.Enabled = !hwConnected && !_dashboardConnected;
 
             bool controlsEnabled = hwConnected;
+            bool hasMountIp = !string.IsNullOrWhiteSpace(SharedHardware.Settings.MountIpAddress);
+            _btnSmartOn.Enabled = controlsEnabled && hasMountIp;
+            _btnSmartOff.Enabled = controlsEnabled && hasMountIp;
             _btnSoftReboot.Enabled = controlsEnabled;
             _btnPowerPulse.Enabled = controlsEnabled;
             _btnAbort.Enabled = controlsEnabled;
@@ -804,12 +843,32 @@ namespace ASCOM.TenMicronReset
             UpdateUiConnectionState();
         }
 
+        private void TriggerMountOnlineProbeAsync()
+        {
+            if (string.IsNullOrWhiteSpace(SharedHardware.Settings.MountIpAddress)) return;
+            if (Interlocked.Exchange(ref _mountProbeInProgress, 1) != 0) return;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    SharedHardware.IsMountOnline(forceRefresh: false);
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _mountProbeInProgress, 0);
+                }
+                SafeInvoke(delegate { RefreshMountConfigBanner(); });
+            });
+        }
+
         private void OnPollTimerTick(object sender, EventArgs e)
         {
             if (!Visible) return;
 
             RefreshMountConfigBanner();
             UpdateUiConnectionState();
+            TriggerMountOnlineProbeAsync();
 
             if (!SharedHardware.IsHardwareConnected)
             {
@@ -1217,6 +1276,46 @@ namespace ASCOM.TenMicronReset
             _lblGpsBadge.Text = "GPS ERROR";
             _lblGpsBadge.ForeColor = AccentRed;
             _lblGpsUtc.Text = err;
+        }
+
+        private void OnSmartOnClick(object sender, EventArgs e)
+        {
+            DriverSettings cfg = SharedHardware.Settings;
+            if (string.IsNullOrWhiteSpace(cfg.MountIpAddress))
+            {
+                SetFooter("Configure your 10Micron Mount IP in Settings... to use Smart Power ON.", AccentAmber);
+                return;
+            }
+
+            RunAsyncControlAction("Checking mount status on " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + " (Smart Power ON)...", delegate
+            {
+                return SharedHardware.TriggerSmartPower(turnOn: true);
+            });
+        }
+
+        private void OnSmartOffClick(object sender, EventArgs e)
+        {
+            DriverSettings cfg = SharedHardware.Settings;
+            if (string.IsNullOrWhiteSpace(cfg.MountIpAddress))
+            {
+                SetFooter("Configure your 10Micron Mount IP in Settings... to use Smart Power OFF.", AccentAmber);
+                return;
+            }
+
+            DialogResult ans = MessageBox.Show(
+                this,
+                "Check mount status on " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + " and send a Graceful Power OFF pulse ONLY if the mount is currently ONLINE?\n\n" +
+                "Make sure the telescope is parked before shutting down.",
+                "Confirm Smart Graceful Power OFF",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+            if (ans != DialogResult.Yes) return;
+
+            RunAsyncControlAction("Checking mount status on " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + " (Smart Power OFF)...", delegate
+            {
+                return SharedHardware.TriggerSmartPower(turnOn: false);
+            });
         }
 
         private void OnSoftRebootClick(object sender, EventArgs e)

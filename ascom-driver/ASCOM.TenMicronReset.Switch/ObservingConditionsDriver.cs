@@ -129,7 +129,7 @@ namespace ASCOM.TenMicronReset
 
         public string DriverVersion
         {
-            get { return "1.2"; }
+            get { return "1.3"; }
         }
 
 #if ASCOM_PLATFORM_7

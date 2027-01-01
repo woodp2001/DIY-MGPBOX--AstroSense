@@ -113,7 +113,9 @@ namespace ASCOM.TenMicronReset
             {
                 "Power Pulse (ON/OFF)",
                 "Soft Reboot Cycle",
-                "Relay Contact State"
+                "Relay Contact State",
+                "Mount Online (TCP:3490)",
+                "Mount Power (Smart ON/OFF)"
             };
         }
     }
@@ -135,8 +137,10 @@ namespace ASCOM.TenMicronReset
 
         private const int StatusCacheMs = 150;
         private const int EnvCacheMs = 1500;
+        private const int MountOnlineCacheMs = 4000;
 
         private static readonly object _sync = new object();
+        private static readonly object _probeSync = new object();
         private static readonly HashSet<Guid> _connectedClients = new HashSet<Guid>();
         private static SerialPort _port;
         private static TraceLogger _logger;
@@ -146,6 +150,8 @@ namespace ASCOM.TenMicronReset
         private static string _firmwareVersion = "Unknown";
         private static string _lastVerifiedPort = string.Empty;
         private static DateTime _lastReconnectAttemptUtc = DateTime.MinValue;
+        private static bool _cachedMountOnline;
+        private static DateTime _lastMountProbeUtc = DateTime.MinValue;
         private static string _lastMountSyncSummary = "Not synced yet";
         private static DateTime _lastMountSyncUtc = DateTime.MinValue;
         private static System.Threading.Timer _mountSyncTimer;
@@ -241,6 +247,103 @@ namespace ASCOM.TenMicronReset
             get { lock (_sync) return _lastMountSyncUtc; }
         }
 
+        public static bool CachedMountOnline
+        {
+            get { lock (_probeSync) return _cachedMountOnline; }
+        }
+
+        public static bool HasValidMountProbe
+        {
+            get { lock (_probeSync) return _lastMountProbeUtc != DateTime.MinValue; }
+        }
+
+        public static void InvalidateMountOnlineCache()
+        {
+            lock (_probeSync) { _lastMountProbeUtc = DateTime.MinValue; }
+        }
+
+        /// <summary>
+        /// Checks whether the 10Micron mount is powered ON and responding on TCP:3490.
+        /// Never holds the serial _sync lock while probing Ethernet, so USB telemetry never stalls.
+        /// </summary>
+        public static bool IsMountOnline(bool forceRefresh = false)
+        {
+            DriverSettings cfg = Settings;
+            if (string.IsNullOrWhiteSpace(cfg.MountIpAddress))
+            {
+                lock (_probeSync)
+                {
+                    _cachedMountOnline = false;
+                    _lastMountProbeUtc = DateTime.MinValue;
+                }
+                return false;
+            }
+
+            lock (_probeSync)
+            {
+                if (!forceRefresh &&
+                    _lastMountProbeUtc != DateTime.MinValue &&
+                    (DateTime.UtcNow - _lastMountProbeUtc).TotalMilliseconds < MountOnlineCacheMs)
+                {
+                    return _cachedMountOnline;
+                }
+            }
+
+            bool online = TenMicronMountSync.ProbeMountOnline(cfg.MountIpAddress, cfg.MountTcpPort);
+            lock (_probeSync)
+            {
+                _cachedMountOnline = online;
+                _lastMountProbeUtc = DateTime.UtcNow;
+            }
+            return online;
+        }
+
+        /// <summary>
+        /// Idempotent Smart Power ON / Graceful Power OFF using live TCP:3490 mount reachability.
+        /// Never pulses if the mount is already in the requested power state.
+        /// </summary>
+        public static string TriggerSmartPower(bool turnOn)
+        {
+            DriverSettings cfg = Settings;
+            if (string.IsNullOrWhiteSpace(cfg.MountIpAddress))
+            {
+                throw new ASCOM.InvalidValueException(
+                    "SmartPower",
+                    "MountIpAddress empty",
+                    "Configure the 10Micron Mount IP in Settings to use Smart Power ON/OFF (or use Switch 0 Raw Power Pulse).");
+            }
+
+            bool online = IsMountOnline(forceRefresh: true);
+            if (turnOn)
+            {
+                if (online)
+                {
+                    string msg = "Mount at " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + " is already ONLINE — Smart Power ON skipped (no pulse sent).";
+                    Log("SmartPower", msg);
+                    return msg;
+                }
+                TriggerPulse();
+                InvalidateMountOnlineCache();
+                string onMsg = "Mount was OFFLINE — sent " + cfg.PulseMs + " ms Smart Power ON pulse.";
+                Log("SmartPower", onMsg);
+                return onMsg;
+            }
+            else
+            {
+                if (!online)
+                {
+                    string msg = "Mount at " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + " is already OFFLINE — Smart Power OFF skipped (no pulse sent).";
+                    Log("SmartPower", msg);
+                    return msg;
+                }
+                TriggerPulse();
+                InvalidateMountOnlineCache();
+                string offMsg = "Mount was ONLINE — sent " + cfg.PulseMs + " ms Smart Graceful Power OFF pulse.";
+                Log("SmartPower", offMsg);
+                return offMsg;
+            }
+        }
+
         private static void RecordMountSync(string summary)
         {
             lock (_sync)
@@ -328,6 +431,7 @@ namespace ASCOM.TenMicronReset
                 };
 
                 InitLogger();
+                InvalidateMountOnlineCache();
                 UpdateMountSyncTimerLocked();
 
                 using (var profile = new Profile())

@@ -1,6 +1,6 @@
 # AstroSense Box — Complete Step-by-Step User Manual
 **10Micron GM1000HPS V2 Remote Power/Reset, Weather (BME280), GPS (BE-220) & Direct Ethernet Sync**  
-*Hardware, Firmware & Software Rev 1.2.1 — Designed by Patrick Wood*  
+*Software Rev 1.3.0 | Hardware & Firmware Rev 1.2.1 — Designed by Patrick Wood*  
 *Official GitHub Repository:* [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense)
 
 > [!WARNING]
@@ -207,16 +207,16 @@ Do **not** plug the 3.5 mm TRS cable into your 10Micron GM1000HPS V2 until **all
 
 No Visual Studio installation is required, and AstroSense Box runs on **any Windows 10/11 PC** using Windows' built-in `.NET Framework 4.x`:
 - **On Observatory PCs with ASCOM Platform 7.x or 6.6:** The Universal Installer compiles the `Preferred32Bit` ASCOM Local Server, installs into `C:\Program Files\AstroSense Box\`, registers both 64-bit and 32-bit COM/DCOM entries for N.I.N.A., creates shortcuts, and registers an Add/Remove Programs uninstaller.
-- **On Any Windows PC without ASCOM installed:** Either run **`AstroSense-Box-Monitor-Portable-v1.2.1.exe`** directly (zero install, zero Admin/UAC required) or run **`AstroSense-Box-Installer-v1.2.1.exe`**, which automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Power Pulse / Soft Reboot, and 10Micron TCP:3490 sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
+- **On Any Windows PC without ASCOM installed:** Either run **`AstroSense-Box-Monitor-Portable-v1.3.0.exe`** directly (zero install, zero Admin/UAC required) or run **`AstroSense-Box-Installer-v1.3.0.exe`**, which automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Smart ON/OFF, Soft Reboot, and 10Micron TCP:3490 sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
 
 ### Option A — Universal Graphical Installer (Recommended)
 1. **Download the Windows Installer (or Portable App):**
-   - **Universal Installer:** **`AstroSense-Box-Installer-v1.2.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.1.exe))
-   - **Zero-Install Portable App (No ASCOM / No Admin needed):** **`AstroSense-Box-Monitor-Portable-v1.2.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Monitor-Portable-v1.2.1.exe))
+   - **Universal Installer:** **`AstroSense-Box-Installer-v1.3.0.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.3.0.exe))
+   - **Zero-Install Portable App (No ASCOM / No Admin needed):** **`AstroSense-Box-Monitor-Portable-v1.3.0.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Monitor-Portable-v1.3.0.exe))
    - **Or browse the repo:** Open [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense) → open **`dist/`** → download the `.exe` *(or grab it from the **Releases** sidebar)*.
    - *(If you already extracted the full GitHub ZIP, both `.exe` files are inside the `dist\` folder. You do **not** need to run the `.ps1` scripts inside `installer\`.)*
 2. Close any running **AstroSense Box** window (and right-click → **Exit** its System Tray icon if running), plus **ASCOM Diagnostics** and **N.I.N.A.**
-3. Double-click **`AstroSense-Box-Installer-v1.2.1.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
+3. Double-click **`AstroSense-Box-Installer-v1.3.0.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
 4. Approve the Windows UAC Administrator prompt if prompted.
 5. Confirm your detected mode (`ASCOM Platform 7.x`, `6.x`, or `Standalone Windows Mode`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
 6. Click **Finish** — the **Live Monitor & Control Dashboard** launches automatically at normal user privilege so N.I.N.A. and ASCOM Diagnostics share the process seamlessly.
@@ -249,7 +249,7 @@ Before configuring N.I.N.A., verify both drivers work cleanly in **ASCOM Diagnos
    - Select Device Type: **`Switch`**.
    - Click **Choose** → select **`AstroSense Box — 10Micron Switch`**.
    - Click **Properties...** → the dark-mode **AstroSense Box — ASCOM Settings** window opens immediately. Leave **COM Port** on `Auto-Detect` (or pick your COM port) and click **OK**.
-   - Click **Connect** → verify connection succeeds and all 3 switch channels appear (`Power Pulse`, `Soft Reboot Cycle`, `Relay Contact State`).
+   - Click **Connect** → verify connection succeeds and all **5 switch channels** appear (`Power Pulse (ON/OFF)`, `Soft Reboot Cycle`, `Relay Contact State`, `Mount Online (TCP:3490)`, and `Mount Power (Smart ON/OFF)`).
    - Click **Disconnect**.
 4. **Test the Weather Driver:**
    - Select Device Type: **`ObservingConditions`**.
@@ -286,13 +286,15 @@ Before configuring N.I.N.A., verify both drivers work cleanly in **ASCOM Diagnos
    - *Note on `12` satellites:* The BE-220 (u-blox M10) tracks 4 constellations simultaneously and often locks indoors; per the NMEA `$GNGGA` spec, u-blox caps the reported `SATS` field at `12` even when tracking more satellites internally.
    - *BE-220 onboard LEDs:* **Blue LED** flashes 1×/sec when transmitting NMEA data; **Red LED** flashes when a 3D satellite fix is locked.
 4. **Mount Power & Reboot Control (`EXT. SWITCH`):**
-   - **`Power Pulse (ON / OFF Toggle)`:** Sends a single 1.5 s momentary relay closure.
-   - **`Reboot Mount (Graceful Soft Cycle)`:** Confirms first, sends a 1.5 s shutdown pulse, waits 35 s for the 10Micron control box to power down, then sends a 1.5 s boot pulse.
-   - **`ABORT / OPEN RELAY NOW`:** Immediate, no-confirmation emergency stop that opens the relay and cancels any active sequence.
+   - **`Smart ON (If Offline)`:** Probes your 10Micron mount on `TCP:3490` first — sends a 1.5 s boot pulse **only if the mount is OFFLINE** (safe no-op if already ON).
+   - **`Smart OFF (If Online)`:** Confirms first, probes `TCP:3490`, and sends a 1.5 s graceful shutdown pulse **only if the mount is ONLINE** (safe no-op if already OFF).
+   - **`Raw Pulse (Toggle)`:** Unconditional 1.5 s momentary relay closure (always works even if Mount IP isn't configured or the mount is frozen on Ethernet).
+   - **`Reboot Mount (Soft Cycle)`:** Unconditional recovery cycle — confirms first, sends a 1.5 s shutdown pulse, waits 35 s for the 10Micron control box to power down, then sends a 1.5 s boot pulse (works whether the mount is currently online/connected or hung).
+   - **`ABORT / OPEN RELAY`:** Immediate, no-confirmation emergency stop that opens the relay and cancels any active sequence.
 5. **10Micron Direct Ethernet Sync (`TCP Port 3490`):**
-   - Shows configured Mount IP and last sync result.
+   - Displays a live **`MOUNT: ONLINE (TCP:3490)`** (green) or **`MOUNT: OFFLINE`** (amber) status badge alongside your configured Mount IP and last sync result.
    - **`Push Weather Now`:** Sends live BME280 Temperature (`:SRTMP`) and Local Station Pressure (`:SRPRS`) to the mount immediately.
-   - **`Sync GPS Site`:** Pushes locked GPS Latitude (`:St`), Longitude (`:Sg`, automatically converted to 10Micron `+` West / `−` East), and Elevation (`:Sev`) to the mount.
+   - **`Sync GPS Site`:** Enabled only when a valid 3D GPS fix (`FIX=1`) is locked; confirms before pushing GPS Latitude (`:St`), Longitude (`:Sg`, automatically converted to 10Micron `+` West / `−` East), and Elevation (`:Sev`) to the mount.
 
 ---
 
@@ -341,18 +343,21 @@ In N.I.N.A., configure all three equipment tabs:
 
    | Channel | Name | Access | Behavior |
    | :---: | :--- | :---: | :--- |
-   | **0** | `Power Pulse (ON/OFF)` | Read/Write | Set `ON` → 1.5 s momentary pulse. Set `OFF` → Aborts. |
-   | **1** | `Soft Reboot Cycle` | Read/Write | Set `ON` → 1.5 s OFF → 35 s wait → 1.5 s ON. Set `OFF` → Aborts. |
+   | **0** | `Power Pulse (ON/OFF)` | Read/Write | **Unconditional raw toggle:** Set `ON` → 1.5 s momentary pulse (works even if mount is frozen). Set `OFF` → Aborts. |
+   | **1** | `Soft Reboot Cycle` | Read/Write | **Unconditional cycle boot:** Set `ON` → 1.5 s OFF → 35 s wait → 1.5 s ON (works whether connected or frozen). Set `OFF` → Aborts. |
    | **2** | `Relay Contact State` | Read-Only | Live physical relay contact (`True` = Closed, `False` = Open). |
+   | **3** | `Mount Online (TCP:3490)` | Read-Only | Live 10Micron Ethernet reachability (`True` = Online, `False` = Offline or IP not set). |
+   | **4** | `Mount Power (Smart ON/OFF)` | Read/Write | **Idempotent Smart Power** *(requires Mount IP in Settings)*: Set `ON` (`1.0`) → boots only if Offline (no-op if already Online); Set `OFF` (`0.0`) → graceful shutdown only if Online (no-op if already Offline). |
 
 3. **Equipment → Weather:**
    - Select **`AstroSense Box — Weather (BME280)`** and click **Connect**.
    - Shares the same USB-C COM port with Switch and feeds Temperature, Humidity, Station Pressure, and Dew Point into N.I.N.A. and your FITS headers.
 4. **Pre-Built N.I.N.A. 3.x Sequencer Templates:**
    - Located in `C:\Program Files\AstroSense Box\nina-templates\` (and the project's `nina-templates\` folder):
-     - `AstroSense_10Micron_Startup.json`
-     - `AstroSense_10Micron_Shutdown.json`
-     - `AstroSense_10Micron_SoftReboot.json`
+     - **`AstroSense_10Micron_SmartStartup.json`** *(Recommended for remote observatories)* — uses Switch `4` (`Value = 1.0`) so Startup never accidentally shuts down an already-ON mount.
+     - **`AstroSense_10Micron_SmartShutdown.json`** *(Recommended for remote observatories)* — parks, disconnects Telescope, and uses Switch `4` (`Value = 0.0`) so Shutdown never accidentally boots an already-OFF mount.
+     - **`AstroSense_10Micron_SoftReboot.json`** — parks, disconnects Telescope, triggers unconditional Switch `1` (`Soft Reboot Cycle`), waits `95 s`, and reconnects Telescope.
+     - `AstroSense_10Micron_Startup.json` & `AstroSense_10Micron_Shutdown.json` — raw Switch `0` toggle templates for setups without a configured Mount IP.
    - Copy them into your N.I.N.A. Sequence Templates folder to drag-and-drop automated power-on, dawn shutdown, or reboot recovery into your Advanced Sequencer.
 
 ---
@@ -406,7 +411,7 @@ Run from `C:\Program Files\AstroSense Box\tools\` (works without N.I.N.A.):
 | **GPS stays on `SEARCHING SATELLITES` (`FIX=0`)** | Point the ceramic patch antenna **UP** inside a **plastic** enclosure (metal blocks GPS) and place near a window or outdoors for 1–5 minutes for the initial cold start. |
 | **Weather shows `ERR:BMP280_NO_HUMIDITY` or `ERR:NO_SENSOR`** | Many breakouts sold as "BME280" contain a **BMP280** (`0x58`, no humidity sensor) instead of a genuine BME280 (`0x60`). Also verify `SDA → Pin 2`, `SCL → Pin 3`, `VCC → +5 V`, `GND → GND`. |
 | **Pressure looks ~35–40 hPa lower than local weather apps** | Normal! AstroSense Box reports **local station pressure** at your elevation, which is what 10Micron's refraction model and ASCOM require (see Section 9). |
-| **ASCOM Diagnostics freezes or fails opening Properties (`CO_E_SERVER_EXEC_FAILURE`)** | Close ASCOM Diagnostics and any running AstroSense tray icon, then re-run **`AstroSense-Box-Installer-v1.2.1.exe`** (ensure you have the latest `Preferred32Bit` build). |
+| **ASCOM Diagnostics freezes or fails opening Properties (`CO_E_SERVER_EXEC_FAILURE`)** | Close ASCOM Diagnostics and any running AstroSense tray icon, then re-run **`AstroSense-Box-Installer-v1.3.0.exe`** (ensure you have the latest `Preferred32Bit` build). |
 | **Relay clicks ON immediately when plugging in USB** | Relay trigger jumper is on `LOW` instead of `HIGH`! **Unplug from mount immediately** and move the jumper to **`H` + `COM`**. |
 | **10Micron front rocker switch stopped working** | Normal GM1000HPS V2 hardware behavior whenever a 3.5 mm plug is inserted in `EXT. SWITCH`. Use the Dashboard, N.I.N.A., or the optional Pin 4 pier button. |
 | **Fast-blinking RX LED / `SAFETY FAULT`** | The 4.0-second hardware safety fuse tripped to protect the mount. Click **`ABORT / OPEN RELAY NOW`** (or hold the Pin 4 manual button for 3 s) to clear. |

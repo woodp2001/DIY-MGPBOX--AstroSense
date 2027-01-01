@@ -2,6 +2,18 @@
 
 All notable changes to **AstroSense Box** are documented in this file.
 
+## [1.3.0] — 2026-12-31
+### Added
+- **Live 10Micron Mount Power-State Detection (`TCP:3490`):** Non-intrusive `:GRTMP#` reachability probe (`TenMicronMountSync.ProbeMountOnline`) runs safely alongside N.I.N.A.'s 10Micron Telescope driver without blocking USB serial polling.
+- **Idempotent Smart Power ON / Graceful OFF (Remote Observatory Safety):**
+  - **ASCOM Switch 3 — `Mount Online (TCP:3490)` (Read-Only):** Reports live `True` (`ONLINE`) / `False` (`OFFLINE`) mount state to N.I.N.A. and ASCOM clients.
+  - **ASCOM Switch 4 — `Mount Power (Smart ON/OFF)` (Read/Write):** Checks `TCP:3490` before pulsing — setting `ON` is a safe no-op if the mount is already `ONLINE` (pulses only if `OFFLINE`); setting `OFF` is a safe no-op if already `OFFLINE` (pulses only if `ONLINE`).
+  - **Unconditional Recovery Preserved:** **Switch 0 (`Raw Power Pulse`)** and **Switch 1 (`Soft Reboot Cycle`)** always fire the physical `EXT. SWITCH` relay unconditionally — even if the mount is connected to N.I.N.A. or frozen on Ethernet.
+  - Added ASCOM Actions `MountOnline`, `SmartPowerOn`, and `SmartPowerOff` (`DriverVersion` updated to `1.3`).
+- **Live Monitor Dashboard Updates:** Added live `MOUNT: ONLINE (TCP:3490)` / `MOUNT: OFFLINE` status badge plus **`Smart ON`** and **`Smart OFF`** controls alongside **`Raw Pulse`**, **`Reboot Mount`**, and **`ABORT`**.
+- **Idempotent N.I.N.A. 3.x Sequencer Templates:** Added `AstroSense_10Micron_SmartStartup.json` (`SwitchIndex = 4, Value = 1.0`) and `AstroSense_10Micron_SmartShutdown.json` (`SwitchIndex = 4, Value = 0.0`) so unattended remote sequences never invert mount power state.
+- **Zero Firmware Reflash Required:** 100% compatible with existing Pro Micro firmware `v1.2.1` (`OK:10M-USB-RST,1.2.1`).
+
 ## [1.2.1] — 2026-12-31
 ### Fixed
 - **3D Enclosure (`enclosure/astrosense_box.scad` + Bambu Lab H2C `.3mf`):** Raised relay retainer walls, 4 relay standoffs (`3.2 mm` above the `5.2 mm` plinth → `Z = 5.2..8.4 mm`), and internal TRS zip-tie post onto `Z = plinth_h` so both underside Velcro/zip-tie strap tunnels (`Z = 1.4..3.6 mm`) are 100% unobstructed and relay underside solder pins clear the floor cleanly. Tightened Pro Micro cradle retainers to `19.0 mm` and widened both support rails to `3.5 mm` (`≥ 3.0 mm` solid shelf per side so an `18.0 mm` Pro Micro can never slip off), expanded the USB-C cutout to `15.0 × 10.2 mm` (`Z = 4.8..15.0 mm`) for bulky shielded cable boots, shifted relay bay `1.5 mm` left for extra TRS wire space, raised the front `12.4 mm` button hole `1.0 mm` (`Z = 15.5 mm`), added `0.3 mm` vertical seating clearance on the base BME280 thermal baffle wall, and exported fresh watertight STLs + ready-to-print `astrosense_box_bambu_h2c.3mf`.

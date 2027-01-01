@@ -17,6 +17,34 @@ namespace ASCOM.TenMicronReset
         private const int ConnectTimeoutMs = 2000;
         private const int IoTimeoutMs = 2000;
 
+        /// <summary>
+        /// Lightweight non-intrusive probe to check if the 10Micron mount is powered ON
+        /// and answering on TCP:3490 (safe alongside N.I.N.A.'s Telescope driver).
+        /// </summary>
+        public static bool ProbeMountOnline(string host, int port, int timeoutMs = 1200)
+        {
+            if (string.IsNullOrWhiteSpace(host) || port < 1 || port > 65535)
+            {
+                return false;
+            }
+
+            try
+            {
+                using (TcpClient client = ConnectWithTimeout(host, port, timeoutMs))
+                using (NetworkStream stream = client.GetStream())
+                {
+                    stream.ReadTimeout = timeoutMs;
+                    stream.WriteTimeout = timeoutMs;
+                    string reply = SendExpectHash(stream, ":GRTMP#");
+                    return !string.IsNullOrWhiteSpace(reply);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static string PushWeather(string host, int port, EnvironmentReading env)
         {
             if (string.IsNullOrWhiteSpace(host))
@@ -143,11 +171,11 @@ namespace ASCOM.TenMicronReset
                 : string.Format(CultureInfo.InvariantCulture, "{0}{1:000}*{2:00}:{3:00}", sign, d, m, s);
         }
 
-        private static TcpClient ConnectWithTimeout(string host, int port)
+        private static TcpClient ConnectWithTimeout(string host, int port, int timeoutMs = ConnectTimeoutMs)
         {
             var client = new TcpClient();
             IAsyncResult ar = client.BeginConnect(host.Trim(), port, null, null);
-            if (!ar.AsyncWaitHandle.WaitOne(ConnectTimeoutMs, false))
+            if (!ar.AsyncWaitHandle.WaitOne(timeoutMs, false))
             {
                 try { client.Close(); } catch { }
                 throw new TimeoutException("Timed out connecting to 10Micron mount at " + host + ":" + port);
