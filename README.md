@@ -66,7 +66,7 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 
 ![AstroSense Box 3D Enclosure Preview](enclosure/astrosense_enclosure_preview.png)
 
-- **Zero-support PETG / ASA design** (`enclosure/astrosense_box_base.stl`, `astrosense_box_lid.stl`, `astrosense_button_plug.stl`, ready-to-print Bambu Lab H2C `astrosense_box_bambu_h2c.3mf`, plus parametric OpenSCAD source `astrosense_box.scad`)
+- **Zero-support Matte White ASA / PETG design** (`enclosure/astrosense_box_base.stl`, `astrosense_box_lid.stl`, `astrosense_button_plug.stl`, ready-to-print Bambu Lab H2C `astrosense_box_bambu_h2c.3mf`, plus parametric OpenSCAD source `astrosense_box.scad`) — **Matte White / Light Gray (non-CF)** is strongly recommended to reflect pre-sunset/daytime sunlight so the enclosure never heat-soaks and skews BME280 refraction temperature readings!
 - **Fully-enclosed, bottom-open rain & radiation snorkels** protecting the thermally baffled BME280 chamber from falling rain and dripping dew
 - **Integrated rear `35.0 mm` dovetail/pier mounting flange** (`M6` / `¼"-20` + outer `M5` slots) and **dual underside `18 mm` Velcro / zip-tie strap tunnels**
 - See [`enclosure/PRINT_GUIDE.md`](enclosure/PRINT_GUIDE.md) for recommended PETG/ASA print settings and hardware fasteners.

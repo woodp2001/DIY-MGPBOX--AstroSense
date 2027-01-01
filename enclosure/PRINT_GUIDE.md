@@ -19,8 +19,9 @@ All `.STL` files are verified **100% watertight 2-manifold** (`0` boundary edges
 
 ## 2. Recommended Print Settings
 
-- **Filament:** **PETG** or **ASA** *(best for cold/dewy outdoor observatory nights and daytime solar heat; PLA works fine inside a sheltered dome)*
-  - *Tip:* Light gray, matte black, or white PETG works great — **avoid carbon-fiber / metallic-filled filaments**, as conductive carbon or metal particles can attenuate the GPS signal!
+- **Filament:** **Matte White or Matte Light Gray ASA** *(recommended)* or **PETG** *(best for UV durability, cold/dewy nights, and solar heat rejection; PLA works inside a fully shaded dome)*
+  - *Thermal Accuracy Tip (Important):* Print the enclosure in **Matte White or Matte Light Gray** — avoid dark/black filaments if sunlight can ever reach the box (including roll-off roofs that open 1–2 hours before sunset). Dark enclosures absorb solar heat and radiate warmth into the BME280 chamber, causing artificially high temperature readings (`:SRTMP`) during early-evening imaging. A matte finish also minimizes stray-light glare near your OTA at night.
+  - *GPS Tip:* **Avoid carbon-fiber (`ASA-CF` / `PETG-CF`) or metallic-filled filaments**, as conductive particles attenuate the 1.575 GHz GPS signal! Also avoid translucent white if you don't want internal LEDs glowing through the case at night.
 - **Nozzle:** `0.4 mm`
 - **Layer Height:** `0.20 mm`
 - **Wall Loops / Perimeters:** `4` (gives solid, rigid `2.4 mm` walls)
