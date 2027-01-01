@@ -54,5 +54,7 @@ All `.STL` files are verified **100% watertight 2-manifold** (`0` boundary edges
 3. **Seat the Pro Micro** into the **left-middle cradle** with its USB-C port aligned directly to the left-wall cutout.
 4. **Seat the GPS Module** into the **rear-left sky-view bay** with its square **ceramic patch antenna facing UP** toward the thin `2.2 mm` lid.
 5. **Seat the 5 V Isolated Relay Module** onto the **4 right-bay standoffs**, route the `3.5 mm TRS` pigtail out the right-wall slot, and zip-tie it to the internal strain-relief post. *(Verify the TRS Sleeve wire is insulated and disconnected!)*
-6. **Front Button Port:** Install an optional `12 mm` momentary pier push-button wired to `Pin 4 ↔ GND` — **or** snap in `astrosense_button_plug.stl` to seal the hole cleanly.
+6. **Front Button Port & Optional Recessed Reset Pinhole:**
+   - Install an optional `12 mm` momentary pier push-button wired to `Pin 4 ↔ GND` — **or** snap in `astrosense_button_plug.stl` to seal the hole cleanly.
+   - *(Optional Bench Reset Switch):* Drop a standard **`6 × 6 × 5 mm`** momentary tactile switch (wired `RST ↔ GND`) into the left-wall cradle behind the **`Ø 2.6 mm` paperclip pinhole** (`Y = 70 mm`, just behind the USB-C port) with a tiny dab of hot glue or RTV silicone — lets you double-tap the Pro Micro bootloader with a paperclip without removing the lid.
 7. **Close the Lid:** Align the lid's inner lip and BME280 thermal rib onto the base (the `3.2 mm` LED viewing hole aligns directly above the Pro Micro's onboard `RX` status LED) and fasten with `4 × M3 × 8 mm` screws.

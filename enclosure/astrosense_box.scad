@@ -9,6 +9,7 @@
 //   4. Bosch BME280 (5V I2C)                     -> Thermally isolated vented chamber (front-left)
 //   5. 3.5mm TRS EXT. SWITCH pigtail             -> Right-wall cable slot + internal zip-tie anchor
 //   6. Optional 12mm Pier Push-Button (Pin 4)    -> Front-right panel cutout (+ snap-in plug)
+//   7. Optional 6x6x5mm Recessed Reset Switch    -> Left-wall 2.6mm paperclip pinhole + internal cradle (RST <-> GND)
 //
 // Print Settings:
 //   - Material : PETG or ASA (recommended outdoors) or PLA
@@ -99,6 +100,15 @@ module base_enclosure() {
                 translate([-1.0, 38.8, floor_t + 2.4])
                     cube([wall + 2.0, 15.0, 10.2]);
 
+                // 1b. Left Wall: Recessed 2.6 mm Paperclip Reset Pinhole (RST <-> GND, for 6x6x5 mm tactile switch)
+                translate([-0.5, 70.0, 10.5])
+                    rotate([0, 90, 0])
+                        cylinder(h=wall + 1.0, d=2.6);
+                // Inner 4.4 mm plunger clearance counterbore (0.9 mm deep so 3.5 mm button cap moves freely)
+                translate([wall - 0.9, 70.0, 10.5])
+                    rotate([0, 90, 0])
+                        cylinder(h=1.4, d=4.4);
+
                 // 2. Right Wall: 3.5mm TRS Pigtail Strain-Relief Slot (aligned to Relay COM/NO)
                 translate([box_w - wall - 1.0, 40.0, floor_t + 6.0])
                     cube([wall + 2.0, 6.5, 10.0]);
@@ -179,6 +189,14 @@ module base_enclosure() {
     translate([wall + 0.5, 34.7, floor_t]) cube([35.7, 1.8, 7.5]); // Front retainer (inner face Y=36.5)
     translate([wall + 0.5, 55.5, floor_t]) cube([35.7, 1.8, 7.5]); // Rear retainer  (inner face Y=55.5)
     translate([38.5, 34.7, floor_t])       cube([2.0, 22.6, 7.5]); // End stop
+
+    // B2. Recessed 6x6x5 mm Tactile Reset Switch Cradle (Left Wall Y=70.0, Z=10.5 — clear of GPS bay X=11 & M3 boss Y=84)
+    // Plunger points -X into the 2.6 mm paperclip pinhole; center backing rib supports switch body while leaving corner DIP legs clear!
+    translate([wall, 65.2, floor_t]) cube([7.2, 9.6, 4.9]);  // Elevated pedestal (top Z=7.3 -> switch center Z=10.3..10.5)
+    translate([wall, 65.2, 7.3])     cube([4.4, 1.6, 6.5]);  // Front cheek (stops at X=6.8 so RST/GND wires exit cleanly toward Pro Micro)
+    translate([wall, 73.2, 7.3])     cube([7.2, 1.6, 6.5]);  // Rear cheek  (inner slot Y=66.8..73.2 = 6.4 mm for 6.0 mm switch)
+    translate([8.0,  65.2, 7.3])     cube([1.6, 9.6, 6.5]);  // Solid outer backstop wall (X=8.0..9.6; 1.4 mm clear of GPS wall X=11)
+    translate([6.9,  68.5, 7.3])     cube([1.2, 3.0, 6.5]);  // Center anti-flex stop rib behind switch body (clears 4 corner DIP pins!)
 
     // C. GPS Module Bay (Rear-Left: X = 11..49, Y = 63..90 — fits BN-220, NEO-6M, NEO-M8N!)
     // Ceramic patch antenna faces UP right beneath the thin 2.2 mm plastic lid
