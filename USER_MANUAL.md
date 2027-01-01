@@ -1,6 +1,6 @@
 # AstroSense Box — Complete Step-by-Step User Manual
 **10Micron GM1000HPS V2 Remote Power/Reset, Weather (BME280), GPS (BE-220) & Direct Ethernet Sync**  
-*Software Rev 1.3.0 | Hardware & Firmware Rev 1.2.1 — Designed by Patrick Wood*  
+*Software Rev 1.3.0 | Firmware Rev 1.2.2 | Hardware Rev 1.2.1 — Designed by Patrick Wood*  
 *Official GitHub Repository:* [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense)
 
 > [!WARNING]
@@ -180,7 +180,7 @@ ATmega32U4 Pro Micro boards occasionally miss the automatic USB reset timing (pr
 
    | Command | Expected Reply | What It Confirms |
    | :--- | :--- | :--- |
-   | `ID?` | `OK:10M-USB-RST,1.2.1` | Firmware running & USB serial healthy |
+   | `ID?` | `OK:10M-USB-RST,1.2.2` | Firmware running & USB serial healthy |
    | `STAT?` | `OK:STATE=IDLE,RLY=0,REM=0,ERR=0` | FSM idle, relay OPEN, no faults |
    | `ENV?` | `OK:TEMP=21.55,PRES=977.02,HUM=47.29,DEWP=9.85,AGE=...,SENS=BME280` | Genuine Bosch BME280 working on I2C |
    | `GPS?` | `OK:FIX=0,...` or `OK:FIX=1,LAT=...,LON=...,ALT=...,SATS=12,HDOP=...,UTC=...,AGE=...` | BE-220 auto-baud locked (`38400` baud) & NMEA parsing cleanly |
@@ -379,7 +379,7 @@ Verify these four settings on the 10Micron handpad (or Virtual Handpad):
 
 | Command | Response |
 | :--- | :--- |
-| `ID?` | `OK:10M-USB-RST,1.2.1` |
+| `ID?` | `OK:10M-USB-RST,1.2.2` |
 | `STAT?` | `OK:STATE=<IDLE\|PULSE\|SOFTREBOOT_OFF\|SOFTREBOOT_WAIT\|SOFTREBOOT_ON>,RLY=<0\|1>,REM=<ms>,ERR=<0\|1>` |
 | `ENV?` | `OK:TEMP=<C>,PRES=<hPa>,HUM=<RH%>,DEWP=<C>,AGE=<ms>,SENS=BME280` |
 | `GPS?` | `OK:FIX=<0\|1>,LAT=<deg>,LON=<deg>,ALT=<m>,SATS=<n>,HDOP=<v>,UTC=<iso>,AGE=<ms>` |

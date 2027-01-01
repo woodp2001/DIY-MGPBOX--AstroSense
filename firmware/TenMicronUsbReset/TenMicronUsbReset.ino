@@ -52,7 +52,7 @@
 // Firmware Metadata & Pin Mapping
 // ============================================================================
 static const char* DEVICE_ID      = "10M-USB-RST";
-static const char* FW_VERSION     = "1.2.1";
+static const char* FW_VERSION     = "1.2.2";
 
 // Relay driver pins (ATmega32U4: PB5=D9, PB6=D10; connect Relay IN to D10)
 static const uint8_t PIN_RLY_ARM  = 9;
@@ -977,7 +977,23 @@ void setup() {
   wdt_enable(WDTO_2S);
 }
 
+static bool isBootloaderResetPending() {
+#if defined(__AVR_ATmega32U4__)
+  // Arduino AVR CDC.cpp writes 0x7777 to 0x0800 (Caterina) or RAMEND-1 (LUFA)
+  // and arms WDTO_120MS when the host closes the port at 1200 baud for firmware upload.
+  if (*(volatile uint16_t *)0x0800 == 0x7777U) return true;
+  if (*(volatile uint16_t *)(RAMEND - 1) == 0x7777U) return true;
+#endif
+  return false;
+}
+
 void loop() {
+  if (isBootloaderResetPending()) {
+    // Keep relay safely OPEN and stop petting WDT so the 120 ms software bootloader
+    // reset completes cleanly without needing a physical RST-to-GND double-tap!
+    setRelay(false);
+    return;
+  }
   wdt_reset();
   pollSerial();
   pollGps();

@@ -12,7 +12,7 @@ All notable changes to **AstroSense Box** are documented in this file.
   - Added ASCOM Actions `MountOnline`, `SmartPowerOn`, and `SmartPowerOff` (`DriverVersion` updated to `1.3`).
 - **Live Monitor Dashboard Updates:** Added live `MOUNT: ONLINE (TCP:3490)` / `MOUNT: OFFLINE` status badge plus **`Smart ON`** and **`Smart OFF`** controls alongside **`Raw Pulse`**, **`Reboot Mount`**, and **`ABORT`**.
 - **Idempotent N.I.N.A. 3.x Sequencer Templates:** Added `AstroSense_10Micron_SmartStartup.json` (`SwitchIndex = 4, Value = 1.0`) and `AstroSense_10Micron_SmartShutdown.json` (`SwitchIndex = 4, Value = 0.0`) so unattended remote sequences never invert mount power state.
-- **Zero Firmware Reflash Required:** 100% compatible with existing Pro Micro firmware `v1.2.1` (`OK:10M-USB-RST,1.2.1`).
+- **Pro Micro Firmware `v1.2.2` — Hands-Free Remote 1200-Baud Auto-Reset Fix:** Detected Arduino AVR `CDC.cpp`'s bootloader magic key (`0x7777` at `0x0800` / `RAMEND-1`) in `loop()` so the firmware immediately forces the relay safely `OPEN` and stops petting `wdt_reset()`, allowing Arduino IDE's automatic 1200-baud software bootloader reset to complete cleanly in ~550 ms with **zero physical `RST ↔ GND` double-taps** (ideal for remote observatories!). Backward-compatible with existing `v1.2.1` Pro Micros as well.
 
 ## [1.2.1] — 2026-12-31
 ### Fixed

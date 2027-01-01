@@ -105,7 +105,7 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 ├── LICENSE                                    # MIT License
 ├── Install-AstroSense-Box.cmd                 # 1-click installer launcher from source
 ├── firmware/TenMicronUsbReset/
-│   └── TenMicronUsbReset.ino                  # ATmega32U4 v1.2.1 firmware (zero libraries)
+│   └── TenMicronUsbReset.ino                  # ATmega32U4 v1.2.2 firmware (zero libraries + 1200-baud auto-reset)
 ├── hardware/
 │   ├── pro_micro_wiring_diagram.jpg           # High-res 3080×1880 ANSI/IEEE wiring diagram
 │   ├── pro_micro_wiring_diagram.svg           # Editable vector wiring diagram
