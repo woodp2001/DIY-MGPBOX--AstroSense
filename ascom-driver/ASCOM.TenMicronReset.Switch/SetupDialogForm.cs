@@ -48,6 +48,7 @@ namespace ASCOM.TenMicronReset
         public SetupDialogForm()
         {
             Text = "AstroSense Box — ASCOM Settings (10Micron GM1000HPS V2)";
+            AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -459,12 +460,11 @@ namespace ASCOM.TenMicronReset
 
             try
             {
-                string id = SharedHardware.RunDirectBenchCommand(port, "ID?");
-                string stat = SharedHardware.RunDirectBenchCommand(port, "STAT?");
-                string env;
-                string gps;
-                try { env = "\nWeather: " + SharedHardware.RunDirectBenchCommand(port, "ENV?"); } catch { env = "\nWeather: N/A"; }
-                try { gps = "\nGPS: " + SharedHardware.RunDirectBenchCommand(port, "GPS?"); } catch { gps = "\nGPS: N/A"; }
+                string[] batch = SharedHardware.RunDirectBenchBatch(port, new[] { "ID?", "STAT?", "ENV?", "GPS?" });
+                string id   = batch[0];
+                string stat = batch[1];
+                string env  = "\nWeather: " + (batch[2].StartsWith("OK:", StringComparison.OrdinalIgnoreCase) ? batch[2] : "N/A (" + batch[2] + ")");
+                string gps  = "\nGPS: " + (batch[3].StartsWith("OK:", StringComparison.OrdinalIgnoreCase) ? batch[3] : "N/A (" + batch[3] + ")");
                 SetFeedback(id + " | " + stat, AccentGreen);
                 MessageBox.Show(id + "\n" + stat + env + gps, "AstroSense Box Live Telemetry", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

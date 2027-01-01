@@ -3,14 +3,19 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
+#if !STANDALONE_NO_ASCOM
 using System.Security.Principal;
+#endif
 using System.Threading;
 using System.Windows.Forms;
+#if !STANDALONE_NO_ASCOM
 using ASCOM.Utilities;
 using Microsoft.Win32;
+#endif
 
 namespace ASCOM.TenMicronReset
 {
+#if !STANDALONE_NO_ASCOM
     /// <summary>
     /// Standard COM IClassFactory interface for out-of-process Local Server activation.
     /// Must be ComVisible(true) with IntPtr/PreserveSig so Windows COM SCM can QueryInterface
@@ -153,10 +158,11 @@ namespace ASCOM.TenMicronReset
         [DllImport("ole32.dll")]
         private static extern int CoRevokeClassObject(uint dwRegister);
     }
+#endif
 
     /// <summary>
     /// ASCOM Platform 7/6 compliant COM Local Server lifecycle & registration host.
-    /// Supports both 32-bit and 64-bit ASCOM client applications cleanly.
+    /// Also runs cleanly in Standalone Windows Mode (zero ASCOM Platform required).
     /// </summary>
     internal static class LocalServer
     {
@@ -168,7 +174,9 @@ namespace ASCOM.TenMicronReset
         private static uint _mainThreadId;
         private static bool _startedByCom;
         private static bool _dashboardVisible;
+#if !STANDALONE_NO_ASCOM
         private static readonly List<SwitchClassFactory> _factories = new List<SwitchClassFactory>();
+#endif
 
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentThreadId();
@@ -193,8 +201,8 @@ namespace ASCOM.TenMicronReset
 
         public static void ExitIf()
         {
-            if (!_startedByCom && _dashboardVisible) return;
-            if (!HasActiveComClients && !_dashboardVisible)
+            if (!_startedByCom && (_dashboardVisible || SharedHardware.IsHardwareConnected)) return;
+            if (!HasActiveComClients && !_dashboardVisible && !SharedHardware.IsHardwareConnected)
             {
                 PostThreadMessage(_mainThreadId, WM_QUIT, UIntPtr.Zero, IntPtr.Zero);
             }
@@ -268,11 +276,13 @@ namespace ASCOM.TenMicronReset
             }
 
             _mainThreadId = GetCurrentThreadId();
+#if !STANDALONE_NO_ASCOM
             var servedDrivers = new[]
             {
                 new SwitchClassFactory(typeof(Switch), Switch.DriverProgId, Switch.DriverDescription),
                 new SwitchClassFactory(typeof(ObservingConditions), ObservingConditions.DriverProgId, ObservingConditions.DriverDescription)
             };
+#endif
 
             EventWaitHandle showEvent = null;
             try
@@ -296,10 +306,11 @@ namespace ASCOM.TenMicronReset
                 dashboard.VisibleChanged += delegate
                 {
                     _dashboardVisible = dashboard.Visible;
-                    if (!dashboard.Visible && !HasActiveComClients)
-                    {
-                        PostThreadMessage(_mainThreadId, WM_QUIT, UIntPtr.Zero, IntPtr.Zero);
-                    }
+                };
+                dashboard.FormClosed += delegate
+                {
+                    _dashboardVisible = false;
+                    Application.ExitThread();
                 };
 
                 // Listen for interactive double-clicks while running in background
@@ -329,6 +340,7 @@ namespace ASCOM.TenMicronReset
                     watcher.Start();
                 }
 
+#if !STANDALONE_NO_ASCOM
                 // Register BOTH Switch and ObservingConditions COM Class Factories right before entering
                 // Application.Run() so COM RPC messages are pumped immediately with zero startup gap!
                 foreach (var factory in servedDrivers)
@@ -355,6 +367,9 @@ namespace ASCOM.TenMicronReset
                 }
 
                 SharedHardware.Log("LocalServer", "Started (startedByCom=" + _startedByCom + ", factories=" + _factories.Count + ")");
+#else
+                SharedHardware.Log("LocalServer", "Started in Standalone Windows Mode (no ASCOM Platform required)");
+#endif
 
                 try
                 {
@@ -375,11 +390,13 @@ namespace ASCOM.TenMicronReset
                     }
                     catch { }
 
+#if !STANDALONE_NO_ASCOM
                     foreach (var f in _factories)
                     {
                         f.RevokeClassObject();
                     }
                     _factories.Clear();
+#endif
                     SharedHardware.Shutdown();
                 }
             }
@@ -418,8 +435,28 @@ namespace ASCOM.TenMicronReset
                 }
             };
 
+            var itemExit = new ToolStripMenuItem("Exit AstroSense Box");
+            itemExit.Click += delegate
+            {
+                if (HasActiveComClients)
+                {
+                    DialogResult ans = MessageBox.Show(
+                        "An ASCOM client (such as N.I.N.A.) is currently connected to AstroSense Box.\n\n" +
+                        "Exiting now will disconnect it and release the USB COM port. Exit anyway?",
+                        "Confirm Exit — AstroSense Box",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2);
+                    if (ans != DialogResult.Yes) return;
+                }
+                dashboard.AllowFinalClose();
+                Application.ExitThread();
+            };
+
             menu.Items.Add(itemOpen);
             menu.Items.Add(itemSetup);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(itemExit);
 
             var icon = new NotifyIcon
             {
@@ -474,6 +511,26 @@ namespace ASCOM.TenMicronReset
             }
         }
 
+#if STANDALONE_NO_ASCOM
+        private static int RegisterServer(bool quiet)
+        {
+            if (!quiet)
+            {
+                MessageBox.Show(
+                    "This build is in Standalone Windows Mode (ASCOM Platform was not installed when built).\n\n" +
+                    "Install ASCOM Platform 7 (or 6.6) from https://ascom-standards.org/ and re-run AstroSense-Box-Installer-v1.2.1.exe to register ASCOM drivers.",
+                    "AstroSense Box — Standalone Mode",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            return 0;
+        }
+
+        private static int UnregisterServer(bool quiet)
+        {
+            return 0;
+        }
+#else
         private static bool IsAdministrator()
         {
             using (WindowsIdentity id = WindowsIdentity.GetCurrent())
@@ -648,5 +705,6 @@ namespace ASCOM.TenMicronReset
             }
             return 0;
         }
+#endif
     }
 }

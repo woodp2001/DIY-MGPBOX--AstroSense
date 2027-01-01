@@ -26,7 +26,7 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
 }
 
 $AppName        = "AstroSense Box (10Micron GM1000HPS V2)"
-$AppVersion     = "1.2.0"
+$AppVersion     = "1.2.1"
 $AppPublisher   = "Patrick Wood"
 $UninstallKey   = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AstroSenseBox"
 $StartMenuDir   = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\AstroSense Box"
@@ -87,8 +87,8 @@ function Find-AscomEnvironment {
     return @{
         Found       = $false
         Dir         = ""
-        IsPlatform7 = $true
-        Label       = "NOT FOUND — Install ASCOM Platform 7 (or 6.6) first"
+        IsPlatform7 = $false
+        Label       = "Not Installed — Standalone Windows Mode (Dashboard + USB + 10Micron TCP:3490 Sync)"
     }
 }
 
@@ -128,11 +128,14 @@ function Invoke-Installation {
     & $LogCallback "Checking environment..."
 
     $ascom = Find-AscomEnvironment
-    if (-not $ascom.Found) {
-        throw "ASCOM Platform was not detected on this PC.`n`nPlease install ASCOM Platform 7 (or 6.6 SP2) from https://ascom-standards.org/ and run this installer again."
+    if ($ascom.Found) {
+        & $LogCallback ("Detected: " + $ascom.Label)
+        & $LogCallback ("ASCOM Assemblies: " + $ascom.Dir)
+    } else {
+        & $LogCallback "ASCOM Platform not detected — installing in Standalone Windows Mode (zero dependencies)."
+        & $LogCallback "Tip: Install ASCOM Platform 7/6 anytime and re-run this installer to add N.I.N.A. drivers."
+        $DoRegisterAscom = $false
     }
-    & $LogCallback ("Detected: " + $ascom.Label)
-    & $LogCallback ("ASCOM Assemblies: " + $ascom.Dir)
 
     $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     if (-not (Test-Path $csc)) {
@@ -169,6 +172,7 @@ function Invoke-Installation {
         & $LogCallback "Compiling AstroSense Box ASCOM Local Server & Live Monitor GUI..."
 
         $sources = @(
+            (Join-Path $srcDir "AscomCompat.cs"),
             (Join-Path $srcDir "Program.cs"),
             (Join-Path $srcDir "LocalServer.cs"),
             (Join-Path $srcDir "ReferenceCountedObject.cs"),
@@ -190,13 +194,17 @@ function Invoke-Installation {
             "/r:System.dll",
             "/r:System.Core.dll",
             "/r:System.Drawing.dll",
-            "/r:System.Windows.Forms.dll",
-            ("/r:" + (Join-Path $ascom.Dir "ASCOM.DeviceInterfaces.dll")),
-            ("/r:" + (Join-Path $ascom.Dir "ASCOM.Exceptions.dll")),
-            ("/r:" + (Join-Path $ascom.Dir "ASCOM.Utilities.dll"))
+            "/r:System.Windows.Forms.dll"
         )
+        if ($ascom.Found) {
+            $cscArgs += ("/r:" + (Join-Path $ascom.Dir "ASCOM.DeviceInterfaces.dll"))
+            $cscArgs += ("/r:" + (Join-Path $ascom.Dir "ASCOM.Exceptions.dll"))
+            $cscArgs += ("/r:" + (Join-Path $ascom.Dir "ASCOM.Utilities.dll"))
+            if ($ascom.IsPlatform7) { $cscArgs += "/define:ASCOM_PLATFORM_7" }
+        } else {
+            $cscArgs += "/define:STANDALONE_NO_ASCOM"
+        }
         if (Test-Path $iconSrc) { $cscArgs += "/win32icon:$iconSrc" }
-        if ($ascom.IsPlatform7) { $cscArgs += "/define:ASCOM_PLATFORM_7" }
 
         $compileOut = & $csc @cscArgs @sources 2>&1
         if ($LASTEXITCODE -ne 0) {
@@ -291,7 +299,7 @@ function Invoke-Installation {
         }
         $diagPath = Join-Path $TargetDir "hardware\pro_micro_wiring_diagram.jpg"
         if (Test-Path $diagPath) {
-            New-ShortcutFile -ShortcutPath (Join-Path $StartMenuDir "Wiring Diagram.lnk") -TargetPath $diagPath -WorkingDirectory $TargetDir -Description "View Wiring Diagram (Rev 1.2)"
+            New-ShortcutFile -ShortcutPath (Join-Path $StartMenuDir "Wiring Diagram.lnk") -TargetPath $diagPath -WorkingDirectory $TargetDir -Description "View Wiring Diagram (Rev 1.2.1)"
         }
         if (Test-Path $uninstDst) {
             New-ShortcutFile -ShortcutPath (Join-Path $StartMenuDir "Uninstall AstroSense Box.lnk") -TargetPath "powershell.exe" -Arguments "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$uninstDst`"" -WorkingDirectory $TargetDir -Description "Uninstall AstroSense Box"
@@ -341,6 +349,7 @@ $accRed     = [System.Drawing.Color]::FromArgb(248, 113, 113)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "AstroSense Box — Setup Wizard (v$AppVersion)"
+$form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::None
 $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
 $form.MaximizeBox = $false
 $form.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
@@ -409,7 +418,7 @@ $pnlEnv.Controls.Add($lblAscomCap)
 $lblAscomVal = New-Object System.Windows.Forms.Label
 $lblAscomVal.Text = $ascomEnv.Label
 $lblAscomVal.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-$lblAscomVal.ForeColor = if ($ascomEnv.Found) { $accGreen } else { $accRed }
+$lblAscomVal.ForeColor = if ($ascomEnv.Found) { $accGreen } else { $accAmber }
 $lblAscomVal.Location = New-Object System.Drawing.Point(14, 26)
 $lblAscomVal.Size = New-Object System.Drawing.Size(544, 22)
 $pnlEnv.Controls.Add($lblAscomVal)
@@ -452,9 +461,10 @@ $btnBrowse.Add_Click({
 $pnlOpt.Controls.Add($btnBrowse)
 
 $chkReg = New-Object System.Windows.Forms.CheckBox
-$chkReg.Text = "Register ASCOM Drivers (Switch && ObservingConditions Weather) for N.I.N.A."
-$chkReg.Checked = $true
-$chkReg.ForeColor = $txtPrimary
+$chkReg.Text = if ($ascomEnv.Found) { "Register ASCOM Drivers (Switch && ObservingConditions Weather) for N.I.N.A." } else { "Register ASCOM Drivers (skipped — install ASCOM Platform later & re-run to enable)" }
+$chkReg.Checked = $ascomEnv.Found
+$chkReg.Enabled = $ascomEnv.Found
+$chkReg.ForeColor = if ($ascomEnv.Found) { $txtPrimary } else { $txtMuted }
 $chkReg.Location = New-Object System.Drawing.Point(16, 48)
 $chkReg.Size = New-Object System.Drawing.Size(540, 22)
 $pnlOpt.Controls.Add($chkReg)
@@ -524,7 +534,7 @@ $btnInstall.BackColor = [System.Drawing.Color]::FromArgb(2, 132, 199)
 $btnInstall.ForeColor = [System.Drawing.Color]::White
 $btnInstall.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
 $btnInstall.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnInstall.Enabled = $ascomEnv.Found
+$btnInstall.Enabled = $true
 $form.Controls.Add($btnInstall)
 
 $btnClose = New-Object System.Windows.Forms.Button

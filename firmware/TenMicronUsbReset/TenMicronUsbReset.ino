@@ -23,7 +23,7 @@
  *      - Built-in checksummed NMEA 0183 parser ($GPRMC/$GNRMC + $GPGGA/$GNGGA), zero libraries!
  *
  * Serial Protocol (115200 8N1, commands terminated by '\n'):
- *   ID?                                         -> OK:10M-USB-RST,1.2.0
+ *   ID?                                         -> OK:10M-USB-RST,1.2.1
  *   STAT?                                       -> OK:STATE=<name>,RLY=<0|1>,REM=<ms>,ERR=<0|1>
  *   ENV?                                        -> OK:TEMP=<C>,PRES=<hPa>,HUM=<RH%>,DEWP=<C>,AGE=<ms>,SENS=BME280
  *   GPS?                                        -> OK:FIX=<0|1>,LAT=<deg>,LON=<deg>,ALT=<m>,SATS=<n>,HDOP=<v>,UTC=<iso>,AGE=<ms>
@@ -52,7 +52,7 @@
 // Firmware Metadata & Pin Mapping
 // ============================================================================
 static const char* DEVICE_ID      = "10M-USB-RST";
-static const char* FW_VERSION     = "1.2.0";
+static const char* FW_VERSION     = "1.2.1";
 
 // Relay driver pins (ATmega32U4: PB5=D9, PB6=D10; connect Relay IN to D10)
 static const uint8_t PIN_RLY_ARM  = 9;
@@ -196,7 +196,8 @@ static bool bmeInit() {
       if (chipId == 0x60) {
         g_bmeAddr = addrs[i];
         if (!bmeReadCalibration(g_bmeAddr)) continue;
-        // Soft reset not required; configure oversampling (2x T, 2x P, 2x H, normal mode, 1s standby, IIR coeff 2)
+        // Enter Sleep mode first per Bosch BME280 datasheet §5.4.6 so config (0xF5) is never ignored after MCU reset
+        if (!i2cWriteReg(g_bmeAddr, 0xF4, 0x00)) continue; // sleep mode
         if (!i2cWriteReg(g_bmeAddr, 0xF2, 0x02)) continue; // ctrl_hum MUST be written before ctrl_meas
         if (!i2cWriteReg(g_bmeAddr, 0xF5, 0xA4)) continue; // 1000ms standby, filter coeff 2
         if (!i2cWriteReg(g_bmeAddr, 0xF4, 0x4B)) continue; // osrs_t=2x, osrs_p=2x, normal mode
@@ -308,6 +309,9 @@ static uint32_t g_gpsLastNmeaMs = 0;
 
 static bool     g_gpsSeenNmea = false;
 static bool     g_gpsFix      = false;
+static bool     g_gpsRmcFix   = false;
+static bool     g_gpsGgaFix   = false;
+static uint32_t g_gpsRmcFirstMs = 0;
 static double   g_gpsLat      = 0.0;
 static double   g_gpsLon      = 0.0;
 static float    g_gpsAltM     = 0.0f;
@@ -342,9 +346,19 @@ static bool verifyNmeaChecksum(const char* s) {
 
 static bool parseNmeaCoord(const char* dm, char hemi, double& outDeg) {
   if (!dm || dm[0] == '\0') return false;
-  double raw = strtod(dm, nullptr);
-  int deg = (int)(raw / 100.0);
-  double mins = raw - (deg * 100.0);
+  // Split integer degrees (dd or ddd) and fractional minutes (mm.mmmm) directly
+  // from ASCII to avoid 32-bit AVR float cancellation in (raw - deg * 100.0).
+  const char* dot = strchr(dm, '.');
+  size_t intLen = dot ? (size_t)(dot - dm) : strlen(dm);
+  if (intLen < 3 || intLen > 5) return false;
+  size_t degLen = intLen - 2;
+  int deg = 0;
+  for (size_t i = 0; i < degLen; ++i) {
+    if (dm[i] < '0' || dm[i] > '9') return false;
+    deg = deg * 10 + (dm[i] - '0');
+  }
+  double mins = strtod(dm + degLen, nullptr);
+  if (mins < 0.0 || mins >= 60.0) return false;
   double val = (double)deg + (mins / 60.0);
   if (hemi == 'S' || hemi == 'W') val = -val;
   else if (hemi != 'N' && hemi != 'E') return false;
@@ -382,10 +396,17 @@ static void parseNmeaSentence(char* sentence) {
     if (valid) {
       double lat, lon;
       if (parseNmeaCoord(f[3], f[4][0], lat) && parseNmeaCoord(f[5], f[6][0], lon)) {
-        g_gpsLat   = lat;
-        g_gpsLon   = lon;
-        g_gpsFix   = true;
-        g_gpsFixMs = millis();
+        const uint32_t now = millis();
+        if (!g_gpsRmcFix) g_gpsRmcFirstMs = now;
+        g_gpsRmcFix = true;
+        g_gpsLat    = lat;
+        g_gpsLon    = lon;
+        // Wait briefly for companion GGA sentence so ALT/SATS/HDOP are populated before reporting FIX=1,
+        // while still falling back gracefully after 2.5s if a receiver outputs RMC only.
+        if (g_gpsGgaFix || (now - g_gpsRmcFirstMs) >= 2500UL) {
+          g_gpsFix   = true;
+          g_gpsFixMs = now;
+        }
       }
       // Format ISO-8601 UTC: YYYY-MM-DDTHH:MM:SSZ
       if (strlen(f[1]) >= 6 && strlen(f[9]) >= 6) {
@@ -394,7 +415,12 @@ static void parseNmeaSentence(char* sentence) {
                  f[1][0], f[1][1], f[1][2], f[1][3], f[1][4], f[1][5]);
       }
     } else {
-      g_gpsFix = false;
+      // Avoid flickering FIX=0 if an interleaved secondary talker emits a void sentence during a valid 3D fix
+      if (!g_gpsFix || (millis() - g_gpsFixMs) >= 2500UL) {
+        g_gpsRmcFix = false;
+        g_gpsGgaFix = false;
+        g_gpsFix    = false;
+      }
     }
   }
   // ---- GGA: $xxGGA,hhmmss,lat,N,lon,W,qual,sats,hdop,alt,M,... ----
@@ -405,14 +431,18 @@ static void parseNmeaSentence(char* sentence) {
     if (qual > 0) {
       double lat, lon;
       if (parseNmeaCoord(f[2], f[3][0], lat) && parseNmeaCoord(f[4], f[5][0], lon)) {
-        g_gpsLat   = lat;
-        g_gpsLon   = lon;
-        g_gpsFix   = true;
-        g_gpsFixMs = millis();
+        g_gpsLat    = lat;
+        g_gpsLon    = lon;
+        g_gpsGgaFix = true;
+        g_gpsFix    = true;
+        g_gpsFixMs  = millis();
       }
       if (f[9][0] != '\0') g_gpsAltM = (float)atof(f[9]);
     } else {
-      g_gpsFix = false;
+      if (!g_gpsFix || (millis() - g_gpsFixMs) >= 2500UL) {
+        g_gpsGgaFix = false;
+        g_gpsFix    = false;
+      }
     }
   }
 }
@@ -441,7 +471,9 @@ static void pollGps() {
   const uint32_t now = millis();
   // Mark fix stale if no valid sentence for > 15 seconds
   if (g_gpsFix && (now - g_gpsFixMs) > 15000UL) {
-    g_gpsFix = false;
+    g_gpsFix    = false;
+    g_gpsRmcFix = false;
+    g_gpsGgaFix = false;
   }
   // If NMEA stream stops for > 10 seconds, resume auto-baud scanning
   if (g_gpsSeenNmea && (now - g_gpsLastNmeaMs) > 10000UL) {
@@ -680,7 +712,8 @@ static void updateManualButton() {
 // Serial Command Parser
 // ============================================================================
 static char   g_rxBuf[96];
-static size_t g_rxLen = 0;
+static size_t g_rxLen      = 0;
+static bool   g_rxOverflow = false;
 
 static bool parseUint32Token(const char* tok, uint32_t& outVal) {
   if (!tok || *tok == '\0') return false;
@@ -739,7 +772,10 @@ static void handleCommand(char* line) {
   // ---- ENV? (Bosch BME280 Temperature, Pressure, Humidity, DewPoint) ----
   if (strcmp(argv[0], "ENV?") == 0) {
     if (g_sensState == SENS_NONE) {
-      bmeInit();
+      if (bmeInit()) {
+        wdt_reset();
+        delay(20); // Allow first 2x oversampled conversion to complete after hot-reconnect
+      }
     }
     if (g_sensState == SENS_BMP280_NO_HUM) {
       Serial.println(F("ERR:BMP280_NO_HUMIDITY"));
@@ -882,14 +918,18 @@ static void pollSerial() {
   while (Serial.available() > 0) {
     char c = (char)Serial.read();
     if (c == '\n') {
-      g_rxBuf[g_rxLen] = '\0';
-      handleCommand(g_rxBuf);
-      g_rxLen = 0;
-    } else if (c != '\r') {
+      if (!g_rxOverflow) {
+        g_rxBuf[g_rxLen] = '\0';
+        handleCommand(g_rxBuf);
+      }
+      g_rxLen      = 0;
+      g_rxOverflow = false;
+    } else if (c != '\r' && !g_rxOverflow) {
       if (g_rxLen < sizeof(g_rxBuf) - 1) {
         g_rxBuf[g_rxLen++] = c;
       } else {
-        g_rxLen = 0;
+        g_rxLen      = 0;
+        g_rxOverflow = true;
         Serial.println(F("ERR:OVERFLOW"));
       }
     }

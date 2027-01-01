@@ -56,7 +56,7 @@ Start-Sleep -Milliseconds 300
 $exePath = Join-Path $InstallDir "ASCOM.TenMicronReset.Switch.exe"
 if (Test-Path $exePath) {
     try {
-        Start-Process -FilePath $exePath -ArgumentList "/unregserver" -Wait -NoNewWindow
+        Start-Process -FilePath $exePath -ArgumentList "/unregserver /quiet" -Wait -NoNewWindow
     } catch { }
 }
 

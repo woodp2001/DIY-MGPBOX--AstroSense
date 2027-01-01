@@ -1,3 +1,4 @@
+#if !STANDALONE_NO_ASCOM
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -50,7 +51,12 @@ namespace ASCOM.TenMicronReset
 
         public bool Connected
         {
-            get { return _connected && SharedHardware.IsHardwareConnected; }
+            get
+            {
+                if (!_connected) return false;
+                if (SharedHardware.IsHardwareConnected) return true;
+                return SharedHardware.TryReconnectIfNeeded();
+            }
             set
             {
                 if (value == _connected && (!value || SharedHardware.IsHardwareConnected))
@@ -121,7 +127,7 @@ namespace ASCOM.TenMicronReset
 
         public string DriverVersion
         {
-            get { return "1.0"; }
+            get { return "1.2"; }
         }
 
 #if ASCOM_PLATFORM_7
@@ -257,6 +263,11 @@ namespace ASCOM.TenMicronReset
                 catch
                 {
                     // Suppress exceptions during COM teardown
+                }
+                finally
+                {
+                    ReleaseObject();
+                    GC.SuppressFinalize(this);
                 }
             }
         }
@@ -469,3 +480,4 @@ namespace ASCOM.TenMicronReset
         #endregion
     }
 }
+#endif

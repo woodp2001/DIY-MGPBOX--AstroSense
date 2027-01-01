@@ -1,5 +1,5 @@
 # AstroSense Box — 3D Printing & Assembly Guide
-*Designed by Patrick Wood | Rev 1.2*
+*Designed by Patrick Wood | Rev 1.2.1*
 
 ![AstroSense Box 3D Enclosure Preview](astrosense_enclosure_preview.png)
 
@@ -7,10 +7,11 @@
 
 | File | Dimensions (mm) | Solid Volume | Notes |
 |---|---|---|---|
-| `astrosense_box_base.stl` | `119.6 × 115.6 × 28.0` *(includes bottom-open rain snorkels + rear dovetail flange)* | `79.4 cm³` | Print flat bottom-down (**zero supports**) |
-| `astrosense_box_lid.stl` | `112.0 × 94.0 × 5.6` *(2.6 mm top + 3.0 mm inner lip, 0.6 mm recessed Option 1 logo)* | `29.2 cm³` | Print flat **top face-down** (**zero supports**) |
+| `astrosense_box_base.stl` | `119.6 × 115.6 × 28.0` *(includes bottom-open rain snorkels + rear dovetail flange)* | `78.4 cm³` | Print flat bottom-down (**zero supports**) |
+| `astrosense_box_lid.stl` | `112.0 × 94.0 × 5.6` *(2.6 mm top + 3.0 mm inner lip, 0.6 mm recessed Option 1 logo)* | `29.0 cm³` | Print flat **top face-down** (**zero supports**) |
 | `astrosense_button_plug.stl` | `15.6 × 15.6 × 4.8` *(round snap-in plug)* | `0.7 cm³` | Optional snap-in blanking plug if not installing the round front pier switch |
-| `astrosense_box.scad` | Parametric OpenSCAD source | — | Edit `button_dia` or any clearance in seconds |
+| `astrosense_box_bambu_h2c.3mf` | All 3 parts arranged flat on one **Bambu Lab H2C** build plate | — | Ready to drag-and-drop into Bambu Studio / OrcaSlicer (`0.20 mm`, 4 walls, 20% gyroid, PETG/ASA, zero supports) |
+| `astrosense_box.scad` | Parametric OpenSCAD source *(Rev 1.2.1)* | — | Edit `button_dia` or any clearance in seconds; all `.stl` and `.3mf` files above are freshly exported from Rev 1.2.1 |
 
 All `.STL` files are verified **100% watertight 2-manifold** (`0` boundary edges, `0` non-manifold edges) and ready for **PrusaSlicer, Bambu Studio, OrcaSlicer, or Cura**.
 
@@ -24,7 +25,7 @@ All `.STL` files are verified **100% watertight 2-manifold** (`0` boundary edges
 - **Layer Height:** `0.20 mm`
 - **Wall Loops / Perimeters:** `4` (gives solid, rigid `2.4 mm` walls)
 - **Infill:** `20%` Gyroid or Grid
-- **Supports:** **OFF (None required)** — all vent slots, cable ports, and button cutouts bridge cleanly across `≤ 13.5 mm`.
+- **Supports:** **OFF (None required)** — all vent slots, cable ports, and button cutouts bridge cleanly across `≤ 15.0 mm`.
 - **Orientation:**
   - `astrosense_box_base.stl`: Floor flat on build plate.
   - `astrosense_box_lid.stl`: Outer top face flat on build plate (inner alignment lip & thermal baffle rib pointing UP).
@@ -34,7 +35,8 @@ All `.STL` files are verified **100% watertight 2-manifold** (`0` boundary edges
 
 ## 3. Fasteners & Assembly Hardware
 
-- **Lid Screws:** `4 × M3 × 8 mm` (or `M3 × 10 mm`) button-head or socket-head screws — thread directly into the 4 corner self-tapping pilot holes.
+- **Pro Micro Wiring Note:** The Pro Micro cradle provides `4.0 mm` of clearance below the PCB (`Z = 2.4..6.4 mm`) — direct-solder wires (or use upward/right-angle headers) rather than downward pin headers + Dupont connectors.
+- **Fasteners & Lid Screws:** `4 × M3 × 8 mm` (or `M3 × 10 mm`) button-head or socket-head screws — thread directly into the 4 corner self-tapping pilot holes.
 - **Module Retention:** Drop-in cradles hold all 4 boards snugly; add a tiny dab of hot glue, silicone RTV, or double-sided foam tape under each module so nothing shifts in transit.
 - **Cable Strain Relief:** Loop a small **zip-tie** around the internal right-side anchor post and the `3.5 mm TRS` pigtail jacket so pulling the cable never stresses the relay screw terminals.
 - **Fully-Enclosed Bottom-Open Rain & Radiation Snorkels:** Completely solid top, outer wall, and side cheeks shield both the front and left BME280 vents from rain, wind-blown mist, dew, and direct solar/sky radiation — ambient air enters **only** through the `6.4 mm` bottom openings (and circulates out the bottom floor slots). Side cheeks and center divider fins rest flat on the build plate for **zero-support printing**.

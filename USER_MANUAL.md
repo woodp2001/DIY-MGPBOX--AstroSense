@@ -1,6 +1,6 @@
 # AstroSense Box — Complete Step-by-Step User Manual
 **10Micron GM1000HPS V2 Remote Power/Reset, Weather (BME280), GPS (BE-220) & Direct Ethernet Sync**  
-*Hardware, Firmware & Software Rev 1.2.0 — Designed by Patrick Wood*  
+*Hardware, Firmware & Software Rev 1.2.1 — Designed by Patrick Wood*  
 *Official GitHub Repository:* [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense)
 
 > [!WARNING]
@@ -95,7 +95,7 @@ All four share **one single USB-C COM port** cleanly inside one process.
 
 Install these on your Windows 10/11 observatory PC:
 
-1. **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** — [https://ascom-standards.org/](https://ascom-standards.org/)
+1. **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** — [https://ascom-standards.org/](https://ascom-standards.org/) *(Required for N.I.N.A. Switch & Weather drivers; **optional** if you only want the Standalone Windows Dashboard + 10Micron TCP:3490 sync on a non-ASCOM PC)*
 2. **Arduino IDE 2.x** — [https://www.arduino.cc/en/software](https://www.arduino.cc/en/software) *(only needed when flashing or updating the Pro Micro)*
 3. **.NET Framework 4.8** — already built into Windows 10/11 *(no Visual Studio required)*
 4. **N.I.N.A.** + your standard **10Micron ASCOM Telescope Driver** *(for automated imaging)*
@@ -180,7 +180,7 @@ ATmega32U4 Pro Micro boards occasionally miss the automatic USB reset timing (pr
 
    | Command | Expected Reply | What It Confirms |
    | :--- | :--- | :--- |
-   | `ID?` | `OK:10M-USB-RST,1.2.0` | Firmware running & USB serial healthy |
+   | `ID?` | `OK:10M-USB-RST,1.2.1` | Firmware running & USB serial healthy |
    | `STAT?` | `OK:STATE=IDLE,RLY=0,REM=0,ERR=0` | FSM idle, relay OPEN, no faults |
    | `ENV?` | `OK:TEMP=21.55,PRES=977.02,HUM=47.29,DEWP=9.85,AGE=...,SENS=BME280` | Genuine Bosch BME280 working on I2C |
    | `GPS?` | `OK:FIX=0,...` or `OK:FIX=1,LAT=...,LON=...,ALT=...,SATS=12,HDOP=...,UTC=...,AGE=...` | BE-220 auto-baud locked (`38400` baud) & NMEA parsing cleanly |
@@ -205,18 +205,20 @@ Do **not** plug the 3.5 mm TRS cable into your 10Micron GM1000HPS V2 until **all
 
 ## 6. Step-by-Step: Installing the Windows Software & ASCOM Drivers
 
-No Visual Studio installation is required. The single-file Windows Installer automatically detects **ASCOM Platform 7.x** (or 6.6), compiles the `Preferred32Bit` ASCOM Local Server using Windows' built-in `.NET Framework 4.x` compiler, installs into `C:\Program Files\AstroSense Box\`, registers both 64-bit and 32-bit COM/DCOM entries, creates Desktop & Start Menu shortcuts, and registers an Add/Remove Programs uninstaller.
+No Visual Studio installation is required, and AstroSense Box runs on **any Windows 10/11 PC** using Windows' built-in `.NET Framework 4.x`:
+- **On Observatory PCs with ASCOM Platform 7.x or 6.6:** The Universal Installer compiles the `Preferred32Bit` ASCOM Local Server, installs into `C:\Program Files\AstroSense Box\`, registers both 64-bit and 32-bit COM/DCOM entries for N.I.N.A., creates shortcuts, and registers an Add/Remove Programs uninstaller.
+- **On Any Windows PC without ASCOM installed:** Either run **`AstroSense-Box-Monitor-Portable-v1.2.1.exe`** directly (zero install, zero Admin/UAC required) or run **`AstroSense-Box-Installer-v1.2.1.exe`**, which automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Power Pulse / Soft Reboot, and 10Micron TCP:3490 sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
 
-### Option A — Standalone Graphical Installer (Recommended)
-1. **Download the Windows Installer:**
-   - Download **`AstroSense-Box-Installer-v1.2.0.exe`** from GitHub:
-     - **Direct download:** [https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.0.exe](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.0.exe)
-     - **Or browse the repo:** Open [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense) → open **`dist/`** → click **`AstroSense-Box-Installer-v1.2.0.exe`** → click the **Download** button *(or grab it from the **Releases** section on the right sidebar)*.
-   - *(If you already extracted the full GitHub ZIP, the file is right inside the `dist\` folder. You do **not** need to run the `.ps1` scripts inside `installer\` — everything is already packed into this one `.exe`.)*
+### Option A — Universal Graphical Installer (Recommended)
+1. **Download the Windows Installer (or Portable App):**
+   - **Universal Installer:** **`AstroSense-Box-Installer-v1.2.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.2.1.exe))
+   - **Zero-Install Portable App (No ASCOM / No Admin needed):** **`AstroSense-Box-Monitor-Portable-v1.2.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Monitor-Portable-v1.2.1.exe))
+   - **Or browse the repo:** Open [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense) → open **`dist/`** → download the `.exe` *(or grab it from the **Releases** sidebar)*.
+   - *(If you already extracted the full GitHub ZIP, both `.exe` files are inside the `dist\` folder. You do **not** need to run the `.ps1` scripts inside `installer\`.)*
 2. Close any running **AstroSense Box** window (and right-click → **Exit** its System Tray icon if running), plus **ASCOM Diagnostics** and **N.I.N.A.**
-3. Double-click **`AstroSense-Box-Installer-v1.2.0.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
+3. Double-click **`AstroSense-Box-Installer-v1.2.1.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
 4. Approve the Windows UAC Administrator prompt if prompted.
-5. Confirm your detected ASCOM Platform (`7.x` or `6.x`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
+5. Confirm your detected mode (`ASCOM Platform 7.x`, `6.x`, or `Standalone Windows Mode`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
 6. Click **Finish** — the **Live Monitor & Control Dashboard** launches automatically at normal user privilege so N.I.N.A. and ASCOM Diagnostics share the process seamlessly.
 
 ### Option B — Command-Line Build & Register (Advanced)
@@ -268,6 +270,7 @@ Before configuring N.I.N.A., verify both drivers work cleanly in **ASCOM Diagnos
 - **Closing (`X`):**
   - If **N.I.N.A. / ASCOM is connected**, clicking `X` hides the window back to the System Tray without interrupting your imaging session.
   - If **standalone**, clicking `X` disconnects cleanly and exits.
+- **Exiting cleanly (e.g., before flashing Arduino):** Right-click the cyan AstroSense star icon in the Windows System Tray and click **Exit AstroSense Box** (if an ASCOM client such as N.I.N.A. is active, it asks to confirm before releasing the COM port).
 
 ### Dashboard Sections
 1. **Top Connection Bar:**
@@ -371,7 +374,7 @@ Verify these four settings on the 10Micron handpad (or Virtual Handpad):
 
 | Command | Response |
 | :--- | :--- |
-| `ID?` | `OK:10M-USB-RST,1.2.0` |
+| `ID?` | `OK:10M-USB-RST,1.2.1` |
 | `STAT?` | `OK:STATE=<IDLE\|PULSE\|SOFTREBOOT_OFF\|SOFTREBOOT_WAIT\|SOFTREBOOT_ON>,RLY=<0\|1>,REM=<ms>,ERR=<0\|1>` |
 | `ENV?` | `OK:TEMP=<C>,PRES=<hPa>,HUM=<RH%>,DEWP=<C>,AGE=<ms>,SENS=BME280` |
 | `GPS?` | `OK:FIX=<0\|1>,LAT=<deg>,LON=<deg>,ALT=<m>,SATS=<n>,HDOP=<v>,UTC=<iso>,AGE=<ms>` |
@@ -399,12 +402,14 @@ Run from `C:\Program Files\AstroSense Box\tools\` (works without N.I.N.A.):
 | Symptom | Cause & Fix |
 | :--- | :--- |
 | **Arduino IDE fails upload with `butterfly_recv(pgm, &c, 1) failed`** | 1) Exit **AstroSense Box** (including the **System Tray icon**!) and close Serial Monitor / N.I.N.A. 2) Confirm Board = **`Arduino Leonardo`**. 3) Click **Upload**, and the instant it switches to `Uploading...`, **double-tap `RST` to `GND` twice within 0.5 s** (see Section 4.7). |
-| **GPS shows `ERR:NO_GPS`** | 1) Make sure you flashed the latest Rev 1.2 firmware (starts at **38400 baud** for **BE-220** and auto-cycles `38400/9600/115200/4800`). 2) Confirm **BE-220 `TX` → Pro Micro `RXI` (Pin 0)** (not `TXO` Pin 1) and leave GPS `RX` unconnected. 3) Check that the BE-220's blue LED blinks 1×/sec (if no LEDs light, check `VCC`/`GND` pin order on the JST cable). |
+| **GPS shows `ERR:NO_GPS`** | 1) Make sure you flashed the latest Rev 1.2.1 firmware (starts at **38400 baud** for **BE-220** and auto-cycles `38400/9600/115200/4800`). 2) Confirm **BE-220 `TX` → Pro Micro `RXI` (Pin 0)** (not `TXO` Pin 1) and leave GPS `RX` unconnected. 3) Check that the BE-220's blue LED blinks 1×/sec (if no LEDs light, check `VCC`/`GND` pin order on the JST cable). |
 | **GPS stays on `SEARCHING SATELLITES` (`FIX=0`)** | Point the ceramic patch antenna **UP** inside a **plastic** enclosure (metal blocks GPS) and place near a window or outdoors for 1–5 minutes for the initial cold start. |
 | **Weather shows `ERR:BMP280_NO_HUMIDITY` or `ERR:NO_SENSOR`** | Many breakouts sold as "BME280" contain a **BMP280** (`0x58`, no humidity sensor) instead of a genuine BME280 (`0x60`). Also verify `SDA → Pin 2`, `SCL → Pin 3`, `VCC → +5 V`, `GND → GND`. |
 | **Pressure looks ~35–40 hPa lower than local weather apps** | Normal! AstroSense Box reports **local station pressure** at your elevation, which is what 10Micron's refraction model and ASCOM require (see Section 9). |
-| **ASCOM Diagnostics freezes or fails opening Properties (`CO_E_SERVER_EXEC_FAILURE`)** | Close ASCOM Diagnostics and any running AstroSense tray icon, then re-run **`AstroSense-Box-Installer-v1.2.0.exe`** (ensure you have the latest `Preferred32Bit` build). |
+| **ASCOM Diagnostics freezes or fails opening Properties (`CO_E_SERVER_EXEC_FAILURE`)** | Close ASCOM Diagnostics and any running AstroSense tray icon, then re-run **`AstroSense-Box-Installer-v1.2.1.exe`** (ensure you have the latest `Preferred32Bit` build). |
 | **Relay clicks ON immediately when plugging in USB** | Relay trigger jumper is on `LOW` instead of `HIGH`! **Unplug from mount immediately** and move the jumper to **`H` + `COM`**. |
 | **10Micron front rocker switch stopped working** | Normal GM1000HPS V2 hardware behavior whenever a 3.5 mm plug is inserted in `EXT. SWITCH`. Use the Dashboard, N.I.N.A., or the optional Pin 4 pier button. |
 | **Fast-blinking RX LED / `SAFETY FAULT`** | The 4.0-second hardware safety fuse tripped to protect the mount. Click **`ABORT / OPEN RELAY NOW`** (or hold the Pin 4 manual button for 3 s) to clear. |
+| **Observatory PC / Eagle / Laptop drops USB mid-session** | Disable **USB Selective Suspend** on all USB ports used for AstroSense Box. On PrimaLuceLab **Eagle** computers, prefer an always-on **USB 3.0** port (rather than a software-switched USB 2.0 port) and mount AstroSense Box on the pier/lower rail away from the warm Eagle chassis. Rev 1.2.1 also automatically closes stale ports and retries read-only queries after brief USB glitches. |
+| **Roof closes and GPS loses lock (`FIX=0`)** | Normal and completely safe! Weather, 10Micron refraction auto-sync, and relay control keep running uninterrupted; the Dashboard shows amber `SEARCHING SATELLITES` and blocks manual **Sync GPS Site** until a valid fix returns when the roof opens. |
 | **Where are ASCOM diagnostic logs saved?** | `%USERPROFILE%\Documents\ASCOM\Logs YYYY-MM-DD\ASCOM.TenMicronReset.Switch.*.txt` |

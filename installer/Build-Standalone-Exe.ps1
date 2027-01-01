@@ -6,7 +6,7 @@
     UAC requireAdministrator manifest. Zero third-party tools required!
 #>
 param(
-    [string]$Version = "1.2.0"
+    [string]$Version = "1.2.1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -46,6 +46,7 @@ $copyPlan = @(
     @{ Src = "ascom-driver\Build-And-Register.ps1";                                 Dst = "ascom-driver\Build-And-Register.ps1" },
     @{ Src = "ascom-driver\tools\Test-TenMicronUsbReset.ps1";                       Dst = "ascom-driver\tools\Test-TenMicronUsbReset.ps1" },
     @{ Src = "ascom-driver\ASCOM.TenMicronReset.Switch\astrosense.ico";             Dst = "ascom-driver\ASCOM.TenMicronReset.Switch\astrosense.ico" },
+    @{ Src = "ascom-driver\ASCOM.TenMicronReset.Switch\AscomCompat.cs";             Dst = "ascom-driver\ASCOM.TenMicronReset.Switch\AscomCompat.cs" },
     @{ Src = "ascom-driver\ASCOM.TenMicronReset.Switch\Program.cs";                 Dst = "ascom-driver\ASCOM.TenMicronReset.Switch\Program.cs" },
     @{ Src = "ascom-driver\ASCOM.TenMicronReset.Switch\LocalServer.cs";             Dst = "ascom-driver\ASCOM.TenMicronReset.Switch\LocalServer.cs" },
     @{ Src = "ascom-driver\ASCOM.TenMicronReset.Switch\ReferenceCountedObject.cs";  Dst = "ascom-driver\ASCOM.TenMicronReset.Switch\ReferenceCountedObject.cs" },
@@ -210,3 +211,42 @@ if ($LASTEXITCODE -ne 0) {
 Remove-Item -Recurse -Force $stageDir
 $sizeKb = [Math]::Round((Get-Item $outExe).Length / 1KB, 1)
 Write-Host "Built standalone Windows Installer EXE: $outExe ($sizeKb KB)" -ForegroundColor Green
+
+# 5. Also build zero-install Portable Windows Dashboard EXE (runs on ANY Windows 10/11 PC, zero UAC, zero ASCOM required!)
+$portableExe = Join-Path $distDir "AstroSense-Box-Monitor-Portable-v$Version.exe"
+if (Test-Path $portableExe) { Remove-Item -Force $portableExe }
+$srcDir = Join-Path $projectRoot "ascom-driver\ASCOM.TenMicronReset.Switch"
+$portableSources = @(
+    (Join-Path $srcDir "AscomCompat.cs"),
+    (Join-Path $srcDir "Program.cs"),
+    (Join-Path $srcDir "LocalServer.cs"),
+    (Join-Path $srcDir "ReferenceCountedObject.cs"),
+    (Join-Path $srcDir "SharedHardware.cs"),
+    (Join-Path $srcDir "TenMicronMountSync.cs"),
+    (Join-Path $srcDir "SwitchDriver.cs"),
+    (Join-Path $srcDir "ObservingConditionsDriver.cs"),
+    (Join-Path $srcDir "MonitorDashboardForm.cs"),
+    (Join-Path $srcDir "SetupDialogForm.cs"),
+    (Join-Path $srcDir "Properties\AssemblyInfo.cs")
+)
+$portableArgs = @(
+    "/nologo",
+    "/target:winexe",
+    "/optimize+",
+    "/platform:anycpu32bitpreferred",
+    "/warn:4",
+    "/warnaserror",
+    "/define:STANDALONE_NO_ASCOM",
+    "/out:$portableExe",
+    "/r:System.dll",
+    "/r:System.Core.dll",
+    "/r:System.Drawing.dll",
+    "/r:System.Windows.Forms.dll"
+)
+if (Test-Path $iconPath) { $portableArgs += "/win32icon:$iconPath" }
+& $csc @portableArgs @portableSources
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to compile Portable Windows Monitor EXE (exit $LASTEXITCODE)."
+}
+$pSizeKb = [Math]::Round((Get-Item $portableExe).Length / 1KB, 1)
+Write-Host "Built zero-install Portable Windows EXE: $portableExe ($pSizeKb KB)" -ForegroundColor Green

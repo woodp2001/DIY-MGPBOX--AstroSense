@@ -56,6 +56,7 @@ namespace ASCOM.TenMicronReset
         private readonly bool _hideOnClose;
         private bool _allowExit;
         private bool _dashboardConnected;
+        private bool _hasValidGpsFix;
         private int _pollInProgress;
         private int _actionInProgress;
         private int _pollCycleCount;
@@ -124,6 +125,7 @@ namespace ASCOM.TenMicronReset
             _hideOnClose = hideOnClose;
 
             Text = "AstroSense Box — Live Monitor & Control (10Micron GM1000HPS V2)";
+            AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -558,7 +560,8 @@ namespace ASCOM.TenMicronReset
 
         private void OnFormClosing(object sender, FormClosingEventArgs e)
         {
-            if (_hideOnClose && !_allowExit && e.CloseReason == CloseReason.UserClosing)
+            bool keepInTray = LocalServer.HasActiveComClients || SharedHardware.IsHardwareConnected;
+            if (_hideOnClose && !_allowExit && keepInTray && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
                 Hide();
@@ -657,6 +660,11 @@ namespace ASCOM.TenMicronReset
                 _lblConnBadge.Text = "CONNECTED: " + activePort + " | FW " + SharedHardware.FirmwareVersion + shareNote;
                 _lblConnBadge.ForeColor = AccentGreen;
             }
+            else if (_dashboardConnected)
+            {
+                _lblConnBadge.Text = "RECONNECTING USB...";
+                _lblConnBadge.ForeColor = AccentAmber;
+            }
             else
             {
                 _lblConnBadge.Text = "DISCONNECTED";
@@ -665,7 +673,7 @@ namespace ASCOM.TenMicronReset
 
             if (_dashboardConnected)
             {
-                _btnConnect.Text = "Disconnect";
+                _btnConnect.Text = hwConnected ? "Disconnect" : "Cancel";
                 _btnConnect.BackColor = Color.FromArgb(71, 85, 105);
             }
             else
@@ -674,16 +682,18 @@ namespace ASCOM.TenMicronReset
                 _btnConnect.BackColor = Color.FromArgb(2, 132, 199);
             }
 
-            _cmbComPort.Enabled = !hwConnected;
-            _btnRefreshPorts.Enabled = !hwConnected;
+            _cmbComPort.Enabled = !hwConnected && !_dashboardConnected;
+            _btnRefreshPorts.Enabled = !hwConnected && !_dashboardConnected;
 
             bool controlsEnabled = hwConnected;
             _btnSoftReboot.Enabled = controlsEnabled;
             _btnPowerPulse.Enabled = controlsEnabled;
             _btnAbort.Enabled = controlsEnabled;
+            _btnPushGps.Enabled = hwConnected && _hasValidGpsFix;
 
             if (!hwConnected)
             {
+                _hasValidGpsFix = false;
                 _lblTempVal.Text = "--";
                 _lblTempSub.Text = "Disconnected";
                 _lblHumVal.Text = "--";
@@ -801,7 +811,29 @@ namespace ASCOM.TenMicronReset
             RefreshMountConfigBanner();
             UpdateUiConnectionState();
 
-            if (!SharedHardware.IsHardwareConnected) return;
+            if (!SharedHardware.IsHardwareConnected)
+            {
+                // If user or ASCOM client was connected and USB glitched, attempt background recovery
+                if (_dashboardConnected && Interlocked.Exchange(ref _pollInProgress, 1) == 0)
+                {
+                    ThreadPool.QueueUserWorkItem(delegate
+                    {
+                        bool reconnected = false;
+                        try { reconnected = SharedHardware.TryReconnectIfNeeded(); }
+                        finally { Interlocked.Exchange(ref _pollInProgress, 0); }
+                        if (reconnected)
+                        {
+                            SafeInvoke(delegate
+                            {
+                                UpdateUiConnectionState();
+                                SetFooter("USB reconnected automatically on " + SharedHardware.ActiveComPortName + ".", AccentGreen);
+                                TriggerImmediatePoll();
+                            });
+                        }
+                    });
+                }
+                return;
+            }
             TriggerImmediatePoll();
         }
 
@@ -1148,6 +1180,9 @@ namespace ASCOM.TenMicronReset
 
         private void ApplyGps(GpsReading gps)
         {
+            _hasValidGpsFix = gps.HasFix;
+            _btnPushGps.Enabled = SharedHardware.IsHardwareConnected && gps.HasFix;
+
             if (gps.HasFix)
             {
                 _lblGpsBadge.Text = "3D FIX LOCKED (" + gps.Satellites + " SATS)";
@@ -1177,6 +1212,8 @@ namespace ASCOM.TenMicronReset
 
         private void ApplyGpsError(string err)
         {
+            _hasValidGpsFix = false;
+            _btnPushGps.Enabled = false;
             _lblGpsBadge.Text = "GPS ERROR";
             _lblGpsBadge.ForeColor = AccentRed;
             _lblGpsUtc.Text = err;
@@ -1262,6 +1299,22 @@ namespace ASCOM.TenMicronReset
                 SetFooter("Enter your 10Micron Mount IP in Settings... first.", AccentAmber);
                 return;
             }
+            if (!_hasValidGpsFix)
+            {
+                SetFooter("Waiting for a valid 3D GPS fix before syncing site coordinates.", AccentAmber);
+                return;
+            }
+
+            DialogResult confirm = MessageBox.Show(
+                this,
+                "Push GPS Site Latitude, Longitude, and Elevation to the 10Micron mount at " +
+                cfg.MountIpAddress + ":" + cfg.MountTcpPort + "?\n\n" +
+                "Note: Updating site coordinates modifies the mount's active observatory location.",
+                "Confirm 10Micron GPS Site Sync",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+            if (confirm != DialogResult.Yes) return;
 
             RunAsyncControlAction("Syncing GPS Lat/Lon/Elevation to " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + "...", delegate
             {

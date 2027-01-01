@@ -134,34 +134,45 @@ try {
         $sp.WriteLine("ENV?")
         $rx = $sp.ReadLine().Trim()
         if ($rx -notlike "OK:*") { throw "Weather error: $rx" }
-        $kv = @{}; foreach ($tok in ($rx.Substring(3) -split ',')) { $p = $tok -split '='; if ($p.Count -eq 2) { $kv[$p[0]] = [double]$p[1] } }
-        $tSign = if ($kv['TEMP'] -ge 0) { "+" } else { "-" }
-        $cT = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, ":SRTMP{0}{1:000.0}#", $tSign, [Math]::Abs($kv['TEMP']))
-        $cP = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, ":SRPRS{0:0000.0}#", $kv['PRES'])
+        $kv = @{}; foreach ($tok in ($rx.Substring(3) -split ',')) { $p = $tok -split '='; if ($p.Count -eq 2) { $kv[$p[0].Trim().ToUpperInvariant()] = $p[1].Trim() } }
+        $tempVal = [Math]::Round([double]::Parse($kv['TEMP'], [System.Globalization.CultureInfo]::InvariantCulture), 1, [MidpointRounding]::AwayFromZero)
+        if ($tempVal -eq 0.0) { $tempVal = 0.0 }
+        $presVal = [double]::Parse($kv['PRES'], [System.Globalization.CultureInfo]::InvariantCulture)
+        $tSign = if ($tempVal -ge 0) { "+" } else { "-" }
+        $cT = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, ":SRTMP{0}{1:000.0}#", $tSign, [Math]::Abs($tempVal))
+        $cP = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, ":SRPRS{0:0000.0}#", [Math]::Max(500.0, [Math]::Min(1200.0, $presVal)))
         $res = Send-MountTcpBatch $MountIp $MountPort @(
             @{ Cmd = $cT; Mode = 'Char' },
             @{ Cmd = $cP; Mode = 'Char' },
             @{ Cmd = ':GRTMP#'; Mode = 'Hash' },
             @{ Cmd = ':GRPRS#'; Mode = 'Hash' }
         )
+        if ($res[0] -ne '1' -or $res[1] -ne '1') {
+            throw "10Micron mount rejected weather update -> $cT (ack=$($res[0]), mount=$($res[2])), $cP (ack=$($res[1]), mount=$($res[3]))"
+        }
         Write-Host "Synced to ${MountIp}:${MountPort} -> $cT (ack=$($res[0]), mount=$($res[2])), $cP (ack=$($res[1]), mount=$($res[3]))" -ForegroundColor Green
     } elseif ($cmd -eq "SYNCG") {
         if ([string]::IsNullOrWhiteSpace($MountIp)) { throw "Specify -MountIp <10Micron IP> for SyncGps" }
         $sp.WriteLine("GPS?")
         $rx = $sp.ReadLine().Trim()
         if ($rx -notlike "OK:FIX=1,*") { throw "GPS has no valid fix yet: $rx" }
-        $kv = @{}; foreach ($tok in ($rx.Substring(3) -split ',')) { $p = $tok -split '='; if ($p.Count -eq 2) { $kv[$p[0]] = $p[1] } }
+        $kv = @{}; foreach ($tok in ($rx.Substring(3) -split ',')) { $p = $tok -split '='; if ($p.Count -eq 2) { $kv[$p[0].Trim().ToUpperInvariant()] = $p[1].Trim() } }
+        $inv = [System.Globalization.CultureInfo]::InvariantCulture
         function ToDms([double]$deg, [bool]$two) {
             $sgn = if ($deg -ge 0) { "+" } else { "-" }; $a = [Math]::Abs($deg)
             $d = [int][Math]::Floor($a); $rm = ($a - $d) * 60; $m = [int][Math]::Floor($rm); $s = [int][Math]::Round(($rm - $m) * 60)
             if ($s -ge 60) { $s = 0; $m++ }; if ($m -ge 60) { $m = 0; $d++ }
-            if ($two) { return [string]::Format("{0}{1:00}*{2:00}:{3:00}", $sgn, $d, $m, $s) }
-            return [string]::Format("{0}{1:000}*{2:00}:{3:00}", $sgn, $d, $m, $s)
+            if ($two) { return [string]::Format($inv, "{0}{1:00}*{2:00}:{3:00}", $sgn, $d, $m, $s) }
+            return [string]::Format($inv, "{0}{1:000}*{2:00}:{3:00}", $sgn, $d, $m, $s)
         }
-        $cLat = ":St" + (ToDms ([double]$kv['LAT']) $true) + "#"
-        $cLon = ":Sg" + (ToDms (-[double]$kv['LON']) $false) + "#"
-        $alt = [double]$kv['ALT']; $aSgn = if ($alt -ge 0) { "+" } else { "-" }
-        $cAlt = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, ":Sev{0}{1:0000.0}#", $aSgn, [Math]::Abs($alt))
+        $latVal = [double]::Parse($kv['LAT'], $inv)
+        $lonVal = [double]::Parse($kv['LON'], $inv)
+        $alt = [Math]::Round([double]::Parse($kv['ALT'], $inv), 1, [MidpointRounding]::AwayFromZero)
+        if ($alt -eq 0.0) { $alt = 0.0 }
+        $cLat = ":St" + (ToDms $latVal $true) + "#"
+        $cLon = ":Sg" + (ToDms (-$lonVal) $false) + "#"
+        $aSgn = if ($alt -ge 0) { "+" } else { "-" }
+        $cAlt = [string]::Format($inv, ":Sev{0}{1:0000.0}#", $aSgn, [Math]::Abs($alt))
         $res = Send-MountTcpBatch $MountIp $MountPort @(
             @{ Cmd = ':U2#'; Mode = 'None' },
             @{ Cmd = $cLat;  Mode = 'Char' },
@@ -171,6 +182,9 @@ try {
             @{ Cmd = ':Gg#'; Mode = 'Hash' },
             @{ Cmd = ':Gev#'; Mode = 'Hash' }
         )
+        if ($res[1] -ne '1' -or $res[2] -ne '1' -or $res[3] -ne '1') {
+            throw "10Micron mount rejected GPS site update -> Lat=$($res[4]) (ack=$($res[1])), Lon=$($res[5]) (ack=$($res[2])), Alt=$($res[6])m (ack=$($res[3]))"
+        }
         Write-Host "Synced GPS site to ${MountIp}:${MountPort} -> Lat=$($res[4]) (ack=$($res[1])), Lon=$($res[5]) (ack=$($res[2])), Alt=$($res[6])m (ack=$($res[3]))" -ForegroundColor Green
     } else {
         Write-Host "TX -> $cmd" -ForegroundColor Yellow

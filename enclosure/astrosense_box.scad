@@ -1,11 +1,11 @@
 // ============================================================================
 // AstroSense Box — 3D Printable Enclosure (10Micron GM1000HPS V2)
-// Designed by Patrick Wood | Rev 1.2
+// Designed by Patrick Wood | Rev 1.2.1
 //
 // Fits off-the-shelf modules with zero supports required:
 //   1. Pro Micro ATmega32U4 (5V / 16MHz, USB-C)  -> 33.5 x 18.5 mm bay (left-middle)
 //   2. DC 5V 1-Channel Isolated Relay Module     -> 50.0 x 26.0 mm bay (right-rear)
-//   3. 5V UART GPS (BN-220 / NEO-M8N / NEO-6M)   -> 37.0 x 26.5 mm bay (rear-left, ceramic patch UP)
+//   3. 5V UART GPS (BE-220 / BN-220 / NEO-M8N / NEO-6M) -> 37.0 x 26.5 mm bay (rear-left, ceramic patch UP)
 //   4. Bosch BME280 (5V I2C)                     -> Thermally isolated vented chamber (front-left)
 //   5. 3.5mm TRS EXT. SWITCH pigtail             -> Right-wall cable slot + internal zip-tie anchor
 //   6. Optional 12mm Pier Push-Button (Pin 4)    -> Front-right panel cutout (+ snap-in plug)
@@ -37,8 +37,9 @@ ear_w       = 14.0;
 ear_t       = 4.0;
 dovetail_cc = 35.0;  // Standard Losmandy/Vixen clamp spacing (35 mm M6 / 1/4"-20)
 strap_w     = 18.0;  // Velcro / zip-tie strap tunnel width
-strap_h     = 3.0;   // Strap tunnel height
-foot_h      = 4.6;   // Underside strap tunnel rail height
+strap_h     = 2.2;   // Strap tunnel internal passage height
+strap_bar_t = 1.4;   // Flush bottom retainer bar thickness (sits flat at Z=0)
+plinth_h    = 5.2;   // Raised interior floor plinth housing flush strap tunnels
 
 // Fully-Enclosed Bottom-Open Rain & Radiation Snorkels over BME280 Vents (zero supports!)
 shroud_d    = 7.6;   // Outward depth (5.6 mm air plenum + 2.0 mm solid outer shield wall)
@@ -64,93 +65,105 @@ module rounded_box(w, d, h, r) {
 module base_enclosure() {
     difference() {
         union() {
-            // Main outer shell
-            rounded_box(box_w, box_d, base_h, corner_r);
+            difference() {
+                union() {
+                    // Main outer shell
+                    rounded_box(box_w, box_d, base_h, corner_r);
 
-            // Unobstructed Rear Dovetail / Pier Mounting Flange (35mm M6 centers + outer M5 slots)
-            translate([12.0, box_d - 2.0, 0])
-                cube([box_w - 24.0, ear_w + 2.0, ear_t]);
+                    // Unobstructed Rear Dovetail / Pier Mounting Flange (35mm M6 centers + outer M5 slots)
+                    translate([12.0, box_d - 2.0, 0])
+                        cube([box_w - 24.0, ear_w + 2.0, ear_t]);
 
-            // Underside Velcro / Zip-Tie Strap Tunnel Rails (under Relay/Rear side, clear of BME280 vents!)
-            translate([44.0, 10.0, -foot_h]) cube([62.0, 74.0, foot_h + 0.5]);
+                    // Fully-Enclosed Bottom-Open Rain & Radiation Snorkel — FRONT BME280 Vents (X=9.5..36.5)
+                    // Sealed on top, front, left & right; ambient air enters ONLY from the bottom (Z=0..6.4 mm)!
+                    translate([9.5,  -shroud_d, 0])         cube([2.0, shroud_d, base_h]);            // Left cheek (to bed)
+                    translate([34.5, -shroud_d, 0])         cube([2.0, shroud_d, base_h]);            // Right cheek (to bed)
+                    translate([22.0, -shroud_d, 0])         cube([2.0, shroud_d, shroud_gap]);        // Center bridge fin
+                    translate([9.5,  -shroud_d, shroud_gap]) cube([27.0, 2.0, base_h - shroud_gap]);  // Solid outer shield wall
+                    translate([9.5,  -shroud_d, base_h - 2.4]) cube([27.0, shroud_d, 2.4]);           // Solid top roof cap
 
-            // Fully-Enclosed Bottom-Open Rain & Radiation Snorkel — FRONT BME280 Vents (X=9.5..36.5)
-            // Sealed on top, front, left & right; ambient air enters ONLY from the bottom (Z=0..6.4 mm)!
-            translate([9.5,  -shroud_d, 0])         cube([2.0, shroud_d, base_h]);            // Left cheek (to bed)
-            translate([34.5, -shroud_d, 0])         cube([2.0, shroud_d, base_h]);            // Right cheek (to bed)
-            translate([22.0, -shroud_d, 0])         cube([2.0, shroud_d, shroud_gap]);        // Center bridge fin
-            translate([9.5,  -shroud_d, shroud_gap]) cube([27.0, 2.0, base_h - shroud_gap]);  // Solid outer shield wall
-            translate([9.5,  -shroud_d, base_h - 2.4]) cube([27.0, shroud_d, 2.4]);           // Solid top roof cap
+                    // Fully-Enclosed Bottom-Open Rain & Radiation Snorkel — LEFT BME280 Vents (Y=7.5..27.5)
+                    translate([-shroud_d, 7.5,  0])         cube([shroud_d, 2.0, base_h]);            // Front cheek (to bed)
+                    translate([-shroud_d, 25.5, 0])         cube([shroud_d, 2.0, base_h]);            // Rear cheek (to bed)
+                    translate([-shroud_d, 16.5, 0])         cube([shroud_d, 2.0, shroud_gap]);        // Center bridge fin
+                    translate([-shroud_d, 7.5,  shroud_gap]) cube([2.0, 20.0, base_h - shroud_gap]);  // Solid outer shield wall
+                    translate([-shroud_d, 7.5,  base_h - 2.4]) cube([shroud_d, 20.0, 2.4]);           // Solid top roof cap
+                }
 
-            // Fully-Enclosed Bottom-Open Rain & Radiation Snorkel — LEFT BME280 Vents (Y=7.5..27.5)
-            translate([-shroud_d, 7.5,  0])         cube([shroud_d, 2.0, base_h]);            // Front cheek (to bed)
-            translate([-shroud_d, 25.5, 0])         cube([shroud_d, 2.0, base_h]);            // Rear cheek (to bed)
-            translate([-shroud_d, 16.5, 0])         cube([shroud_d, 2.0, shroud_gap]);        // Center bridge fin
-            translate([-shroud_d, 7.5,  shroud_gap]) cube([2.0, 20.0, base_h - shroud_gap]);  // Solid outer shield wall
-            translate([-shroud_d, 7.5,  base_h - 2.4]) cube([shroud_d, 20.0, 2.4]);           // Solid top roof cap
-        }
+                // Main interior cavity
+                translate([wall, wall, floor_t])
+                    cube([box_w - 2*wall, box_d - 2*wall, base_h]);
 
-        // Main interior cavity
-        translate([wall, wall, floor_t])
-            cube([box_w - 2*wall, box_d - 2*wall, base_h]);
+                // --- CUTOUTS ---
+                // 1. Left Wall: USB-C Data Cable Cutout (15.0 x 10.2 mm — clears bulky shielded USB-C cable boots)
+                translate([-1.0, 38.8, floor_t + 2.4])
+                    cube([wall + 2.0, 15.0, 10.2]);
 
-        // --- CUTOUTS ---
-        // 1. Left Wall: USB-C Data Cable Cutout (aligned to Pro Micro bay Y=36..56)
-        translate([-1.0, 39.5, floor_t + 3.5])
-            cube([wall + 2.0, 13.5, 9.0]);
+                // 2. Right Wall: 3.5mm TRS Pigtail Strain-Relief Slot (aligned to Relay COM/NO)
+                translate([box_w - wall - 1.0, 40.0, floor_t + 6.0])
+                    cube([wall + 2.0, 6.5, 10.0]);
 
-        // 2. Right Wall: 3.5mm TRS Pigtail Strain-Relief Slot (aligned to Relay COM/NO)
-        translate([box_w - wall - 1.0, 40.0, floor_t + 6.0])
-            cube([wall + 2.0, 6.5, 10.0]);
+                // 3. Front Wall (Right): Round Momentary Pier Push-Button Cutout (Pin 4 <-> GND)
+                // Raised to Z=15.5 mm so a 12 mm switch locknut clears both the 5.2 mm plinth and the lid lip cleanly
+                translate([76.0, -1.0, 15.5])
+                    rotate([-90, 0, 0])
+                        cylinder(h=wall + 2.0, d=button_dia);
 
-        // 3. Front Wall (Right): Round Momentary Pier Push-Button Cutout (Pin 4 <-> GND)
-        translate([76.0, -1.0, 14.5])
-            rotate([-90, 0, 0])
-                cylinder(h=wall + 2.0, d=button_dia);
+                // 4. BME280 Thermally Isolated Chamber Air Vents (Front wall + Left wall + Floor)
+                // Front wall vent slots (X = 11..35)
+                for (vx = [12, 17, 22, 27, 32]) {
+                    translate([vx, -1.0, floor_t + 4.0])
+                        cube([2.4, wall + 2.0, 14.0]);
+                }
+                // Left wall vent slots (Y = 10..26, clear of front-left M3 corner boss!)
+                for (vy = [10.0, 14.5, 19.0, 23.5]) {
+                    translate([-1.0, vy, floor_t + 4.0])
+                        cube([wall + 2.0, 2.4, 14.0]);
+                }
+                // Bottom floor vent slots inside BME280 chamber
+                for (vx = [12, 18, 24, 30]) {
+                    translate([vx, 7.0, -1.0])
+                        cube([2.4, 15.0, floor_t + 2.0]);
+                }
 
-        // 4. BME280 Thermally Isolated Chamber Air Vents (Front wall + Left wall + Floor)
-        // Front wall vent slots (X = 11..35)
-        for (vx = [12, 17, 22, 27, 32]) {
-            translate([vx, -1.0, floor_t + 4.0])
-                cube([2.4, wall + 2.0, 14.0]);
-        }
-        // Left wall vent slots (Y = 8..24)
-        for (vy = [9, 14, 19, 24]) {
-            translate([-1.0, vy, floor_t + 4.0])
-                cube([wall + 2.0, 2.4, 14.0]);
-        }
-        // Bottom floor vent slots inside BME280 chamber
-        for (vx = [12, 18, 24, 30]) {
-            translate([vx, 7.0, -1.0])
-                cube([2.4, 15.0, floor_t + 2.0]);
-        }
-
-        // 5. Rear Mounting Flange Holes:
-        //    a) Standard 35mm Losmandy/Vixen Dovetail Clamp Bolt Holes (M6 / 1/4"-20, Ø6.6 mm)
-        for (dx = [box_w/2 - dovetail_cc/2, box_w/2 + dovetail_cc/2]) {
-            translate([dx, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=6.6);
-        }
-        //    b) Outer M5 / #10 Pier Slots
-        for (ex = [22.0, box_w - 22.0]) {
-            hull() {
-                translate([ex - 4.0, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=5.4);
-                translate([ex + 4.0, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=5.4);
+                // 5. Rear Mounting Flange Holes:
+                //    a) Standard 35mm Losmandy/Vixen Dovetail Clamp Bolt Holes (M6 / 1/4"-20, Ø6.6 mm)
+                for (dx = [box_w/2 - dovetail_cc/2, box_w/2 + dovetail_cc/2]) {
+                    translate([dx, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=6.6);
+                }
+                //    b) Outer M5 / #10 Pier Slots
+                for (ex = [22.0, box_w - 22.0]) {
+                    hull() {
+                        translate([ex - 4.0, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=5.4);
+                        translate([ex + 4.0, box_d + ear_w/2, -1.0]) cylinder(h=ear_t + 2.0, d=5.4);
+                    }
+                }
             }
+
+            // Flush-Bottom Strap-Tunnel Plinth (Z = 0..5.2 mm under right/relay side; zero protrusion below Z=0!)
+            translate([46.0, wall, 0])
+                cube([box_w - wall - 46.0, box_d - 2*wall, plinth_h]);
         }
 
-        // 6. Two Underside Velcro / Zip-Tie Strap Tunnels (pass right through underside rails!)
-        for (sy = [20.0, 56.0]) {
-            translate([43.0, sy, -foot_h + 1.2]) cube([64.0, strap_w, strap_h]);
+        // 6. Two Flush Underside Velcro / Zip-Tie Strap Tunnels (Y = 16..34 and Y = 62..80; 100% flat on bed!)
+        for (sy = [16.0, 62.0]) {
+            // Horizontal tunnel passage (Z = 1.4..3.6 mm)
+            translate([48.0, sy, strap_bar_t])
+                cube([56.0, strap_w, strap_h]);
+            // Bottom entry/exit slots & center recess (leaves two flush 6 mm retainer bars at X=52..58 & X=94..100)
+            translate([48.0,  sy, -0.5]) cube([4.0,  strap_w, strap_bar_t + 1.0]);
+            translate([58.0,  sy, -0.5]) cube([36.0, strap_w, strap_bar_t + 1.0]);
+            translate([100.0, sy, -0.5]) cube([4.0,  strap_w, strap_bar_t + 1.0]);
         }
     }
 
     // --- INTERNAL PARTITIONS, BAYS & STANDOFFS ---
-    // A. BME280 Thermal Isolation Baffle Wall (full height minus lid lip, seals warm relay/MCU air out!)
+    // A. BME280 Thermal Isolation Baffle Wall (leaves 0.3 mm Z clearance below lid seal rib so lid seats flush)
     // Separates front-left chamber X=2.4..38.0, Y=2.4..29.0
     difference() {
         union() {
-            translate([wall, 29.0, floor_t])       cube([37.6, 2.2, base_h - floor_t - lip_h]);
-            translate([38.0, wall, floor_t])       cube([2.2, 28.8, base_h - floor_t - lip_h]);
+            translate([wall, 29.0, floor_t])       cube([37.6, 2.2, base_h - floor_t - lip_h - 0.3]);
+            translate([38.0, wall, floor_t])       cube([2.2, 28.8, base_h - floor_t - lip_h - 0.3]);
         }
         // Tiny 5x5 mm bottom cable pass-through notch for 4 I2C wires
         translate([22.0, 28.0, floor_t]) cube([6.0, 4.2, 4.5]);
@@ -159,13 +172,13 @@ module base_enclosure() {
     translate([13.0, 10.0, floor_t]) cube([2.0, 14.0, 4.0]);
     translate([29.0, 10.0, floor_t]) cube([2.0, 14.0, 4.0]);
 
-    // B. Pro Micro ATmega32U4 Cradle (X = 3.0..38.5, Y = 35.5..56.5)
-    // Two support rails (4 mm high) + retaining side lips
-    translate([wall + 0.5, 35.5, floor_t]) cube([35.5, 2.2, 4.0]);
-    translate([wall + 0.5, 54.5, floor_t]) cube([35.5, 2.2, 4.0]);
-    translate([wall + 0.5, 33.8, floor_t]) cube([35.5, 1.8, 7.5]); // Front retainer
-    translate([wall + 0.5, 56.5, floor_t]) cube([35.5, 1.8, 7.5]); // Rear retainer
-    translate([38.5, 35.5, floor_t])       cube([2.0, 21.0, 7.5]); // End stop
+    // B. Pro Micro ATmega32U4 Cradle (19.0 mm inner bay Y=36.5..55.5 for 18.0-18.5 mm Pro Micro)
+    // Wide 3.5 mm support rails (12.0 mm center channel -> >=3.0 mm shelf per side; 35.7 mm length fuses cleanly into X=38.5 end stop!)
+    translate([wall + 0.5, 36.5, floor_t]) cube([35.7, 3.5, 4.0]); // Front support shelf
+    translate([wall + 0.5, 52.0, floor_t]) cube([35.7, 3.5, 4.0]); // Rear support shelf
+    translate([wall + 0.5, 34.7, floor_t]) cube([35.7, 1.8, 7.5]); // Front retainer (inner face Y=36.5)
+    translate([wall + 0.5, 55.5, floor_t]) cube([35.7, 1.8, 7.5]); // Rear retainer  (inner face Y=55.5)
+    translate([38.5, 34.7, floor_t])       cube([2.0, 22.6, 7.5]); // End stop
 
     // C. GPS Module Bay (Rear-Left: X = 11..49, Y = 63..90 — fits BN-220, NEO-6M, NEO-M8N!)
     // Ceramic patch antenna faces UP right beneath the thin 2.2 mm plastic lid
@@ -174,20 +187,21 @@ module base_enclosure() {
     translate([13.0, 65.0, floor_t]) cube([34.0, 2.0, 3.0]); // Support rail 1
     translate([13.0, 85.0, floor_t]) cube([34.0, 2.0, 3.0]); // Support rail 2
 
-    // D. DC 5V 1-Channel Isolated Relay Module Bay (Right-Rear: X = 54..106, Y = 34..62)
-    // Fits standard 50 x 26 mm optocoupler relay board with 4 mm bottom solder-pin clearance
-    translate([53.5, 32.5, floor_t]) cube([53.0, 2.0, 8.0]); // Front retainer
-    translate([53.5, 62.5, floor_t]) cube([53.0, 2.0, 8.0]); // Rear retainer
-    translate([53.5, 32.5, floor_t]) cube([2.0, 32.0, 8.0]); // Left stop
-    // 4 Standoff pads (4 mm tall) under the relay board corners
-    for (rx = [58.0, 102.5]) {
+    // D. DC 5V 1-Channel Isolated Relay Module Bay (Right-Rear: X = 54..104, Y = 34.5..62.5)
+    // Mounted strictly ON TOP of the Z=5.2 mm floor plinth so underside strap tunnels (Z=1.4..3.6) stay 100% clear!
+    // Shifted 1.5 mm left for extra 5.6 mm wire bend clearance at the right-wall TRS screw terminals.
+    translate([52.0, 32.5, plinth_h]) cube([53.0, 2.0, 6.5]); // Front retainer (Z=5.2..11.7)
+    translate([52.0, 62.5, plinth_h]) cube([53.0, 2.0, 6.5]); // Rear retainer  (Z=5.2..11.7)
+    translate([52.0, 32.5, plinth_h]) cube([2.0, 32.0, 6.5]); // Left stop      (Z=5.2..11.7)
+    // 4 Standoff pads (3.2 mm tall ABOVE plinth -> Z=5.2..8.4 mm) for full underside solder-pin clearance
+    for (rx = [56.5, 101.0]) {
         for (ry = [37.0, 58.0]) {
-            translate([rx, ry, floor_t]) cylinder(h=4.0, d=5.6);
+            translate([rx, ry, plinth_h]) cylinder(h=3.2, d=5.6);
         }
     }
 
-    // E. Internal Cable Strain-Relief Zip-Tie Post (near right-wall TRS slot)
-    translate([96.0, 22.0, floor_t]) cube([4.0, 8.0, 10.0]);
+    // E. Internal Cable Strain-Relief Zip-Tie Post (starts at Z=plinth_h so front strap tunnel stays 100% clear!)
+    translate([96.0, 22.0, plinth_h]) cube([4.0, 8.0, 9.0]);
 
     // F. 4 Corner M3 Lid Screw Bosses
     for (bx = [boss_inset, box_w - boss_inset]) {

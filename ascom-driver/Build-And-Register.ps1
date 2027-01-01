@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Builds ASCOM.TenMicronReset.Switch.exe using Windows' built-in .NET Framework 4.x compiler (no Visual Studio required)
     and optionally registers the COM Local Server with ASCOM.
@@ -10,14 +10,18 @@
 #>
 param(
     [switch]$Register,
-    [switch]$Platform6
+    [switch]$Platform6,
+    [switch]$Standalone
 )
 
 $ErrorActionPreference = "Stop"
 
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) {
-    throw "Could not find .NET Framework 4.x csc.exe at $csc"
+    $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+}
+if (-not (Test-Path $csc)) {
+    throw "Could not find .NET Framework 4.x csc.exe."
 }
 
 # Locate installed ASCOM Platform interface assemblies
@@ -29,15 +33,18 @@ $searchRoots = @(
 )
 
 $ascomDir = $null
-foreach ($dir in $searchRoots) {
-    if ((Test-Path "$dir\ASCOM.DeviceInterfaces.dll") -and (Test-Path "$dir\ASCOM.Utilities.dll")) {
-        $ascomDir = $dir
-        break
+if (-not $Standalone) {
+    foreach ($dir in $searchRoots) {
+        if ((Test-Path "$dir\ASCOM.DeviceInterfaces.dll") -and (Test-Path "$dir\ASCOM.Utilities.dll")) {
+            $ascomDir = $dir
+            break
+        }
     }
 }
 
 if (-not $ascomDir) {
-    throw "ASCOM Platform assemblies not found. Please install ASCOM Platform 7 (or 6.6) first from https://ascom-standards.org/"
+    $Standalone = $true
+    Write-Host "ASCOM Platform not detected — building in Standalone Windows Mode (zero ASCOM dependencies)." -ForegroundColor Yellow
 }
 
 $srcDir = Join-Path $PSScriptRoot "ASCOM.TenMicronReset.Switch"
@@ -46,6 +53,7 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $outExe = Join-Path $outDir "ASCOM.TenMicronReset.Switch.exe"
 
 $sources = @(
+    (Join-Path $srcDir "AscomCompat.cs"),
     (Join-Path $srcDir "Program.cs"),
     (Join-Path $srcDir "LocalServer.cs"),
     (Join-Path $srcDir "ReferenceCountedObject.cs"),
@@ -69,19 +77,25 @@ $argsList = @(
     "/r:System.dll",
     "/r:System.Core.dll",
     "/r:System.Drawing.dll",
-    "/r:System.Windows.Forms.dll",
-    "/r:$ascomDir\ASCOM.DeviceInterfaces.dll",
-    "/r:$ascomDir\ASCOM.Exceptions.dll",
-    "/r:$ascomDir\ASCOM.Utilities.dll"
+    "/r:System.Windows.Forms.dll"
 )
 if (Test-Path $iconPath) {
     $argsList += "/win32icon:$iconPath"
 }
 
-if (-not $Platform6) {
+if ($Standalone) {
+    $argsList += "/define:STANDALONE_NO_ASCOM"
+    Write-Host "Building Standalone Windows Dashboard (no ASCOM Platform required) ..." -ForegroundColor Cyan
+} elseif (-not $Platform6) {
+    $argsList += "/r:$ascomDir\ASCOM.DeviceInterfaces.dll"
+    $argsList += "/r:$ascomDir\ASCOM.Exceptions.dll"
+    $argsList += "/r:$ascomDir\ASCOM.Utilities.dll"
     $argsList += "/define:ASCOM_PLATFORM_7"
     Write-Host "Building for ASCOM Platform 7 (ISwitchV3) using $ascomDir ..." -ForegroundColor Cyan
 } else {
+    $argsList += "/r:$ascomDir\ASCOM.DeviceInterfaces.dll"
+    $argsList += "/r:$ascomDir\ASCOM.Exceptions.dll"
+    $argsList += "/r:$ascomDir\ASCOM.Utilities.dll"
     Write-Host "Building for ASCOM Platform 6 (ISwitchV2) using $ascomDir ..." -ForegroundColor Cyan
 }
 
@@ -92,7 +106,9 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "Build succeeded: $outExe" -ForegroundColor Green
 
-if ($Register) {
+if ($Register -and -not $Standalone) {
     Write-Host "Registering COM Local Server (requires Administrator)..." -ForegroundColor Yellow
     Start-Process -FilePath $outExe -ArgumentList "/regserver" -Verb RunAs -Wait
+} elseif ($Register -and $Standalone) {
+    Write-Host "Skipped COM registration (Standalone Mode — install ASCOM Platform first to register N.I.N.A. drivers)." -ForegroundColor Yellow
 }

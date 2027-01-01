@@ -1,9 +1,9 @@
-# DIY MGPBOX — AstroSense Box (v1.2)
+# AstroSense Box (v1.2)
 
-**DIY Open-Source Alternative to MGPBox: Single-USB-C 10Micron Remote Power/Reset Controller, Weather Station (BME280), GPS (BE-220) & Direct Refraction Sync**  
-*Designed by Patrick Wood (`woodp2001`) — Built for the **10Micron GM1000HPS V2** (and compatible 10Micron HPS mounts)*
+**Single-USB-C Remote Power/Reset Controller, Weather Station (BME280), GPS & Direct 10Micron Refraction Sync**  
+*Designed by Patrick Wood — Built for the **10Micron GM1000HPS V2** (and compatible 10Micron HPS mounts)*
 
-[![Version](https://img.shields.io/badge/version-1.2.0-0284c7?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-0284c7?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20ASCOM%206.6%20%2F%207.x-1e3a8a?style=flat-square)](#quick-start-installation)
 [![MCU](https://img.shields.io/badge/MCU-ATmega32U4%20Pro%20Micro%205V-15803d?style=flat-square)](#hardware--wiring)
 [![License: MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](LICENSE)
@@ -51,7 +51,7 @@ Both the **ASCOM Switch** driver, **ASCOM ObservingConditions** driver, **System
 | 1 | **Bosch BME280 I2C Breakout (5 V tolerant)** | `SDA → D2`, `SCL → D3` (`0x76`/`0x77`; flags fake `0x58` BMP280) | $5 – $8 |
 | 1 | **5 V UART GPS Module (`BE-220` M10, `BN-220`, or `NEO-M8N`)** | `TX → RXI (D0)`, `VCC → +5V`, `GND → GND`, `RX = NC` *(auto-baud 38400/9600)* | $12 – $15 |
 | 1 | *(Optional)* **Round Momentary Pushbutton (NO)** | `D4` (`INPUT_PULLUP`) ↔ `GND` (local pier power switch) | $2 – $4 |
-| 1 | **Shielded USB-C Data Cable** | Single cable supplies all 5 V power (~140 mA peak) & data | $4 – $6 |
+| 1 | **Shielded USB-C Data Cable** | Single cable supplies all 5 V power (~180 mA peak) & data | $4 – $6 |
 
 Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv) | Vector schematic: [`hardware/pro_micro_wiring_diagram.svg`](hardware/pro_micro_wiring_diagram.svg)
 
@@ -66,7 +66,7 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 
 ![AstroSense Box 3D Enclosure Preview](enclosure/astrosense_enclosure_preview.png)
 
-- **Zero-support PETG / ASA design** (`enclosure/astrosense_box_base.stl`, `astrosense_box_lid.stl`, `astrosense_button_plug.stl`, plus parametric OpenSCAD source `astrosense_box.scad`)
+- **Zero-support PETG / ASA design** (`enclosure/astrosense_box_base.stl`, `astrosense_box_lid.stl`, `astrosense_button_plug.stl`, ready-to-print Bambu Lab H2C `astrosense_box_bambu_h2c.3mf`, plus parametric OpenSCAD source `astrosense_box.scad`)
 - **Fully-enclosed, bottom-open rain & radiation snorkels** protecting the thermally baffled BME280 chamber from falling rain and dripping dew
 - **Integrated rear `35.0 mm` dovetail/pier mounting flange** (`M6` / `¼"-20` + outer `M5` slots) and **dual underside `18 mm` Velcro / zip-tie strap tunnels**
 - See [`enclosure/PRINT_GUIDE.md`](enclosure/PRINT_GUIDE.md) for recommended PETG/ASA print settings and hardware fasteners.
@@ -80,10 +80,12 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 2. Select **Board:** `Arduino Leonardo` and your Pro Micro's COM port.
 3. Click **Upload**. *(If you see `butterfly_recv`, double-tap `RST` to `GND` twice within 0.5 s right as `Uploading...` starts — full walkthrough in Section 4 of [`USER_MANUAL.md`](USER_MANUAL.md). BME280 I2C driver, auto-baud NMEA 0183 GPS parser, hardware I2C timeout, and 2 s AVR watchdog are all built-in with zero external libraries required.)*
 
-### 2. Install the Windows ASCOM Suite & Live Monitor
-Ensure **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** is installed on your observatory PC, then choose either:
-- **Option A — Standalone Installer (Easiest):** Download and double-click [`dist/AstroSense-Box-Installer-v1.2.0.exe`](dist/AstroSense-Box-Installer-v1.2.0.exe) *(this single file contains everything — you do not need to run the source scripts in `installer/`)*. It auto-detects ASCOM Platform 7 or 6, builds cleanly using Windows' built-in `.NET 4.8` compiler (no Visual Studio needed), registers both ASCOM drivers, creates Start Menu/Desktop shortcuts, and installs the PDF User Manual + N.I.N.A. templates.
-- **Option B — From Source Folder:** Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd) (or run `ascom-driver/Build-And-Register.ps1 -Register`).
+### 2. Run on ANY Windows 10/11 PC (With or Without ASCOM!)
+- **Option A — Universal Windows Installer (Recommended — [dist/AstroSense-Box-Installer-v1.2.1.exe](dist/AstroSense-Box-Installer-v1.2.1.exe)):** Works on **any Windows 10/11 PC** using only Windows' built-in `.NET Framework 4.8` (no Visual Studio needed):
+  - If **ASCOM Platform 7.x or 6.6 SP2+** is installed: compiles and registers both ASCOM drivers (`Switch` + `ObservingConditions`) for N.I.N.A., plus the Live Monitor Dashboard, shortcuts, User Manual, and N.I.N.A. templates.
+  - If **ASCOM Platform is not installed**: automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Power Pulse / Soft Reboot, and 10Micron TCP:3490 Ethernet sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
+- **Option B — Zero-Install Portable App ([dist/AstroSense-Box-Monitor-Portable-v1.2.1.exe](dist/AstroSense-Box-Monitor-Portable-v1.2.1.exe)):** Double-click and run immediately on **any Windows 10/11 PC** (no installation, no Administrator UAC prompt, no ASCOM required — ideal for bench testing or running off a USB drive).
+- **Option C — From Source Folder:** Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd) (or run `ascom-driver/Build-And-Register.ps1 -Register`). *(Run `installer/Build-Standalone-Exe.ps1` on Windows to rebuild both `.exe` packages.)*
 
 ### 3. Configure N.I.N.A. & Import Sequencer Templates
 - **N.I.N.A. → Equipment → Switch:** Select **`AstroSense Box — 10Micron Switch`**
@@ -103,23 +105,25 @@ Ensure **ASCOM Platform 7.x** *(recommended)* or **ASCOM Platform 6.6 SP2+** is 
 ├── LICENSE                                    # MIT License
 ├── Install-AstroSense-Box.cmd                 # 1-click installer launcher from source
 ├── firmware/TenMicronUsbReset/
-│   └── TenMicronUsbReset.ino                  # ATmega32U4 v1.2.0 firmware (zero libraries)
+│   └── TenMicronUsbReset.ino                  # ATmega32U4 v1.2.1 firmware (zero libraries)
 ├── hardware/
 │   ├── pro_micro_wiring_diagram.jpg           # High-res 3080×1880 ANSI/IEEE wiring diagram
 │   ├── pro_micro_wiring_diagram.svg           # Editable vector wiring diagram
 │   └── V1_PARTS_LIST.csv                      # Complete V1.2 Bill of Materials
 ├── enclosure/
-│   ├── astrosense_box.scad                    # Parametric OpenSCAD enclosure source
+│   ├── astrosense_box.scad                    # Parametric OpenSCAD enclosure source (Rev 1.2.1)
 │   ├── astrosense_box_base.stl                # Base STL (bottom-open rain snorkels + flange)
 │   ├── astrosense_box_lid.stl                 # Lid STL (debossed logo, zero supports)
 │   ├── astrosense_button_plug.stl             # Snap-in front button hole plug STL
+│   ├── astrosense_box_bambu_h2c.3mf           # Ready-to-print Bambu Lab H2C 3MF plate
 │   ├── astrosense_enclosure_preview.png       # Rendered preview
 │   └── PRINT_GUIDE.md                         # Print settings & assembly notes
 ├── ascom-driver/                              # C# ASCOM Local Server (Switch + ObservingConditions + GUI)
 ├── nina-templates/                            # N.I.N.A. 3.x Advanced Sequencer JSON templates
 ├── installer/                                 # Standalone EXE builder, GUI installer & uninstaller
 └── dist/
-    └── AstroSense-Box-Installer-v1.2.0.exe    # Standalone Windows installer (ASCOM 6 & 7)
+    ├── AstroSense-Box-Installer-v1.2.1.exe          # Universal Windows installer (ASCOM 7/6 or Standalone)
+    └── AstroSense-Box-Monitor-Portable-v1.2.1.exe   # Zero-install, zero-UAC portable Windows app
 ```
 
 ---

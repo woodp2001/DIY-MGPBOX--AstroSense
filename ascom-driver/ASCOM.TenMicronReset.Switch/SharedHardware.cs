@@ -144,6 +144,8 @@ namespace ASCOM.TenMicronReset
         private static DeviceStatus _cachedStatus = new DeviceStatus();
         private static EnvironmentReading _cachedEnv = new EnvironmentReading();
         private static string _firmwareVersion = "Unknown";
+        private static string _lastVerifiedPort = string.Empty;
+        private static DateTime _lastReconnectAttemptUtc = DateTime.MinValue;
         private static string _lastMountSyncSummary = "Not synced yet";
         private static DateTime _lastMountSyncUtc = DateTime.MinValue;
         private static System.Threading.Timer _mountSyncTimer;
@@ -195,6 +197,38 @@ namespace ASCOM.TenMicronReset
         public static int ActiveClientCount
         {
             get { lock (_sync) return _connectedClients.Count; }
+        }
+
+        /// <summary>
+        /// Rate-limited automatic recovery when clients remain connected across a transient USB drop.
+        /// Returns true if hardware is open or was successfully re-opened.
+        /// </summary>
+        public static bool TryReconnectIfNeeded()
+        {
+            lock (_sync)
+            {
+                if (_port != null && _port.IsOpen) return true;
+                if (_connectedClients.Count == 0) return false;
+                if ((DateTime.UtcNow - _lastReconnectAttemptUtc).TotalSeconds < 3.0) return false;
+
+                _lastReconnectAttemptUtc = DateTime.UtcNow;
+                try
+                {
+                    TryAutoReconnectLocked();
+                    if (_port != null && _port.IsOpen)
+                    {
+                        UpdateMountSyncTimerLocked();
+                        Log("Serial", "Auto-reconnected cleanly on " + _port.PortName);
+                        return true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log("Serial", "Auto-reconnect attempt deferred: " + ex.Message);
+                    ClosePortLocked();
+                }
+                return false;
+            }
         }
 
         public static string LastMountSyncSummary
@@ -433,7 +467,11 @@ namespace ASCOM.TenMicronReset
             try
             {
                 DriverSettings cfg = Settings;
-                if (!cfg.MountAutoSyncEnabled || string.IsNullOrWhiteSpace(cfg.MountIpAddress) || !IsHardwareConnected)
+                if (!cfg.MountAutoSyncEnabled || string.IsNullOrWhiteSpace(cfg.MountIpAddress))
+                {
+                    return;
+                }
+                if (!IsHardwareConnected && !TryReconnectIfNeeded())
                 {
                     return;
                 }
@@ -570,36 +608,73 @@ namespace ASCOM.TenMicronReset
             string[] ports = SerialPort.GetPortNames();
             Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
 
+            // Fast-path: if already open on a valid port, return it immediately
+            if (_port != null && _port.IsOpen)
+            {
+                return _port.PortName;
+            }
+
+            // Pass 1 (Zero-Reset Safe): Probe all ports with DTR=false first so we never
+            // toggle DTR on unrelated observatory Arduino devices (focusers, flat panels, etc.).
+            var silentPorts = new List<string>();
             foreach (string portName in ports)
             {
-                if (_port != null && _port.IsOpen &&
-                    string.Equals(_port.PortName, portName, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    return portName;
-                }
-
-                // Try DtrEnable=false first (Arduino Nano/Uno without resetting), then DtrEnable=true (ATmega32U4)
-                foreach (bool dtr in new[] { false, true })
-                {
-                    try
+                    using (SerialPort probe = CreateConfiguredPort(portName, dtrEnable: false))
                     {
-                        using (SerialPort probe = CreateConfiguredPort(portName, dtr))
+                        probe.ReadTimeout = 450;
+                        probe.Open();
+                        Thread.Sleep(80);
+                        string resp;
+                        if (TryHandshake(probe, 1, out resp))
                         {
-                            probe.ReadTimeout = 500;
-                            probe.Open();
-                            Thread.Sleep(80);
-                            string resp;
-                            if (TryHandshake(probe, dtr ? 2 : 1, out resp))
-                            {
-                                Log("AutoDetect", "Detected device on " + portName + " (DTR=" + dtr + ") -> " + resp);
-                                return portName;
-                            }
+                            Log("AutoDetect", "Detected device on " + portName + " (DTR=false) -> " + resp);
+                            return portName;
+                        }
+                        // Only add to Pass 2 if port opened cleanly and returned no conflicting device ID
+                        silentPorts.Add(portName);
+                    }
+                }
+                catch
+                {
+                    // Port busy (already used by mount/focuser/camera) — skip cleanly
+                }
+            }
+
+            // Pass 2 (ATmega32U4 CDC): Only probe ports that were idle/silent in Pass 1 with DTR=true
+            // Prefer the last-verified port first if present
+            if (!string.IsNullOrEmpty(_lastVerifiedPort))
+            {
+                int idx = silentPorts.FindIndex(p => string.Equals(p, _lastVerifiedPort, StringComparison.OrdinalIgnoreCase));
+                if (idx > 0)
+                {
+                    string preferred = silentPorts[idx];
+                    silentPorts.RemoveAt(idx);
+                    silentPorts.Insert(0, preferred);
+                }
+            }
+
+            foreach (string portName in silentPorts)
+            {
+                try
+                {
+                    using (SerialPort probe = CreateConfiguredPort(portName, dtrEnable: true))
+                    {
+                        probe.ReadTimeout = 500;
+                        probe.Open();
+                        Thread.Sleep(80);
+                        string resp;
+                        if (TryHandshake(probe, 2, out resp))
+                        {
+                            Log("AutoDetect", "Detected device on " + portName + " (DTR=true) -> " + resp);
+                            return portName;
                         }
                     }
-                    catch
-                    {
-                        // Port busy or not our device
-                    }
+                }
+                catch
+                {
+                    // Not our device
                 }
             }
 
@@ -632,6 +707,7 @@ namespace ASCOM.TenMicronReset
                         string[] parts = resp.Substring(3).Split(',');
                         _firmwareVersion = parts.Length >= 2 ? parts[1] : "1.0.0";
                         _port = sp;
+                        _lastVerifiedPort = portName;
                         _cachedStatus = new DeviceStatus();
                         Log("Serial", "Handshake verified on " + portName + " (DTR=" + dtr + ", FW " + _firmwareVersion + ")");
                         return;
@@ -667,20 +743,95 @@ namespace ASCOM.TenMicronReset
             }
         }
 
+        private static void TryAutoReconnectLocked()
+        {
+            string targetPort = _settings.ComPort;
+            if (string.IsNullOrWhiteSpace(targetPort) && !string.IsNullOrWhiteSpace(_lastVerifiedPort))
+            {
+                // Try the previously verified port first before scanning all COM ports
+                try
+                {
+                    OpenAndVerifyPortLocked(_lastVerifiedPort);
+                    return;
+                }
+                catch
+                {
+                    ClosePortLocked();
+                }
+            }
+            if (string.IsNullOrWhiteSpace(targetPort))
+            {
+                targetPort = AutoDetectPortLocked();
+            }
+            if (!string.IsNullOrWhiteSpace(targetPort))
+            {
+                OpenAndVerifyPortLocked(targetPort);
+            }
+        }
+
         public static string SendCommand(string command, bool invalidateCache = true)
         {
             lock (_sync)
             {
+                if ((_port == null || !_port.IsOpen) && _connectedClients.Count > 0)
+                {
+                    try { TryAutoReconnectLocked(); } catch { }
+                }
+
                 if (_port == null || !_port.IsOpen)
                 {
                     throw new ASCOM.NotConnectedException("USB Reset Controller serial port is not open.");
                 }
 
-                Log("TX", command);
-                _port.DiscardInBuffer();
-                _port.WriteLine(command);
-                string reply = _port.ReadLine().Trim();
-                Log("RX", reply);
+                string reply = null;
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    try
+                    {
+                        Log("TX", command);
+                        _port.DiscardInBuffer();
+                        _port.WriteLine(command);
+                        reply = _port.ReadLine().Trim();
+                        Log("RX", reply);
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        bool isTransportError =
+                            ex is System.IO.IOException ||
+                            ex is UnauthorizedAccessException ||
+                            ex is InvalidOperationException ||
+                            ex is TimeoutException;
+                        if (!isTransportError)
+                        {
+                            throw;
+                        }
+
+                        Log("Serial", "I/O error on '" + command + "': " + ex.Message + " — closing stale port.");
+                        ClosePortLocked();
+
+                        // Retry once automatically for safe read-only queries; never auto-retry relay triggers
+                        bool isReadOnlyQuery = command.EndsWith("?", StringComparison.Ordinal);
+                        if (attempt == 0 && isReadOnlyQuery && _connectedClients.Count > 0)
+                        {
+                            try
+                            {
+                                Thread.Sleep(150);
+                                TryAutoReconnectLocked();
+                                if (_port != null && _port.IsOpen)
+                                {
+                                    continue;
+                                }
+                            }
+                            catch
+                            {
+                                ClosePortLocked();
+                            }
+                        }
+
+                        throw new ASCOM.DriverException("Serial communication error on '" + command + "': " + ex.Message, ex);
+                    }
+                }
 
                 if (invalidateCache)
                 {
@@ -842,6 +993,69 @@ namespace ASCOM.TenMicronReset
                 }
 
                 return RunTempCommandLocked(portName, command);
+            }
+        }
+
+        /// <summary>
+        /// Executes multiple diagnostic queries over a single serial open/handshake/close session.
+        /// </summary>
+        public static string[] RunDirectBenchBatch(string portName, string[] commands)
+        {
+            lock (_sync)
+            {
+                string[] results = new string[commands.Length];
+                if (_port != null && _port.IsOpen &&
+                    string.Equals(_port.PortName, portName, StringComparison.OrdinalIgnoreCase))
+                {
+                    for (int i = 0; i < commands.Length; i++)
+                    {
+                        try { results[i] = SendCommand(commands[i], invalidateCache: false); }
+                        catch (Exception ex) { results[i] = "ERR:" + ex.Message; }
+                    }
+                    return results;
+                }
+
+                foreach (bool dtr in new[] { false, true })
+                {
+                    try
+                    {
+                        using (SerialPort temp = CreateConfiguredPort(portName, dtr))
+                        {
+                            temp.ReadTimeout = 800;
+                            temp.Open();
+                            Thread.Sleep(80);
+                            string idResp;
+                            if (TryHandshake(temp, dtr ? 5 : 2, out idResp))
+                            {
+                                temp.ReadTimeout = 2000;
+                                for (int i = 0; i < commands.Length; i++)
+                                {
+                                    if (string.Equals(commands[i], "ID?", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        results[i] = idResp;
+                                        continue;
+                                    }
+                                    try
+                                    {
+                                        temp.DiscardInBuffer();
+                                        temp.WriteLine(commands[i]);
+                                        results[i] = temp.ReadLine().Trim();
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        results[i] = "ERR:" + ex.Message;
+                                    }
+                                }
+                                return results;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Retry with alternate DTR setting
+                    }
+                }
+                throw new ASCOM.DriverException("Failed to communicate with controller on " + portName);
             }
         }
 

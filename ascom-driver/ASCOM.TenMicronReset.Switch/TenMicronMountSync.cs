@@ -27,12 +27,14 @@ namespace ASCOM.TenMicronReset
             // 10Micron Command Protocol:
             //   :SRTMPsTTT.T#  (Temperature in deg C, signed, e.g. :SRTMP+012.3# or :SRTMP-004.5#)
             //   :SRPRSPPPP.P#  (Pressure in hPa, e.g. :SRPRS1013.2#)
-            string tempSign = env.TemperatureC >= 0.0 ? "+" : "-";
+            double tempRounded = Math.Round(env.TemperatureC, 1, MidpointRounding.AwayFromZero);
+            if (tempRounded == 0.0) tempRounded = 0.0; // Avoid "-000.0" for tiny negative values
+            string tempSign = tempRounded >= 0.0 ? "+" : "-";
             string cmdTemp = string.Format(
                 CultureInfo.InvariantCulture,
                 ":SRTMP{0}{1:000.0}#",
                 tempSign,
-                Math.Abs(env.TemperatureC));
+                Math.Abs(tempRounded));
 
             string cmdPres = string.Format(
                 CultureInfo.InvariantCulture,
@@ -56,8 +58,14 @@ namespace ASCOM.TenMicronReset
                     CultureInfo.InvariantCulture,
                     "Mount {0}:{1} updated -> Temp={2}C (ack={3}, mount={4}), Pres={5}hPa (ack={6}, mount={7})",
                     host, port,
-                    env.TemperatureC.ToString("0.0", CultureInfo.InvariantCulture), rT, readT,
+                    tempRounded.ToString("0.0", CultureInfo.InvariantCulture), rT, readT,
                     env.PressureHpa.ToString("0.0", CultureInfo.InvariantCulture), rP, readP);
+
+                if (rT != "1" || rP != "1")
+                {
+                    SharedHardware.Log("MountSync", "REJECTED: " + summary);
+                    throw new InvalidOperationException("10Micron mount rejected weather update: " + summary);
+                }
 
                 SharedHardware.Log("MountSync", summary);
                 return summary;
@@ -77,12 +85,14 @@ namespace ASCOM.TenMicronReset
             //   Elevation (:SevsXXXX.X#)   : meters above sea level
             string cmdLat = ":St" + FormatDms(gps.LatitudeDeg, twoDigitDeg: true) + "#";
             string cmdLon = ":Sg" + FormatDms(-gps.LongitudeDeg, twoDigitDeg: false) + "#";
-            string altSign = gps.AltitudeM >= 0.0 ? "+" : "-";
+            double altRounded = Math.Round(gps.AltitudeM, 1, MidpointRounding.AwayFromZero);
+            if (altRounded == 0.0) altRounded = 0.0; // Avoid "-0000.0" near sea level
+            string altSign = altRounded >= 0.0 ? "+" : "-";
             string cmdAlt = string.Format(
                 CultureInfo.InvariantCulture,
                 ":Sev{0}{1:0000.0}#",
                 altSign,
-                Math.Abs(gps.AltitudeM));
+                Math.Abs(altRounded));
 
             using (TcpClient client = ConnectWithTimeout(host, port))
             using (NetworkStream stream = client.GetStream())
@@ -105,6 +115,12 @@ namespace ASCOM.TenMicronReset
                     CultureInfo.InvariantCulture,
                     "Mount {0}:{1} GPS site synced -> Lat={2} (ack={3}), Lon={4} (ack={5}), Alt={6}m (ack={7})",
                     host, port, readLat, rLat, readLon, rLon, readAlt, rAlt);
+
+                if (rLat != "1" || rLon != "1" || rAlt != "1")
+                {
+                    SharedHardware.Log("MountSync", "REJECTED: " + summary);
+                    throw new InvalidOperationException("10Micron mount rejected GPS site update: " + summary);
+                }
 
                 SharedHardware.Log("MountSync", summary);
                 return summary;

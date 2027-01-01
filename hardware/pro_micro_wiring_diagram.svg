@@ -37,7 +37,7 @@
 
   <!-- Header -->
   <text x="770" y="52" text-anchor="middle" class="title">ASTROSENSE BOX (10MICRON GM1000HPS V2) — WIRING DIAGRAM</text>
-  <text x="770" y="74" text-anchor="middle" class="sub">Pro Micro ATmega32U4 (5V USB-C) + 5V Isolated Relay (HIGH) + Bosch BME280 (I2C) + 5V UART GPS (BN-220 / NEO-M8N) + 3.5mm TRS</text>
+  <text x="770" y="74" text-anchor="middle" class="sub">Pro Micro ATmega32U4 (5V USB-C) + 5V Isolated Relay (HIGH) + Bosch BME280 (I2C) + 5V UART GPS (BE-220 / BN-220 / NEO-M8N) + 3.5mm TRS</text>
 
   <!-- PC USB-C Cable -->
   <rect x="330" y="94" width="156" height="32" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
@@ -45,17 +45,17 @@
   <line x1="408" y1="126" x2="408" y2="174" stroke="#38bdf8" stroke-width="6"/>
 
   <!-- ===================================================================== -->
-  <!-- 1. 5V UART GPS MODULE (TOP LEFT: BN-220 / NEO-M8N / NEO-6M)           -->
+  <!-- 1. 5V UART GPS MODULE (TOP LEFT: BE-220 / BN-220 / NEO-M8N / NEO-6M)  -->
   <!-- ===================================================================== -->
   <g transform="translate(36, 102)">
     <rect x="0" y="0" width="186" height="154" rx="8" fill="#4c1d95" stroke="#f472b6" stroke-width="2.2"/>
     <text x="93" y="22" text-anchor="middle" fill="#fce7f3" font-size="12.5" font-weight="700">5V UART GPS MODULE</text>
-    <text x="93" y="38" text-anchor="middle" fill="#f9a8d4" font-size="10">BN-220 / NEO-M8N / NEO-6M</text>
+    <text x="93" y="38" text-anchor="middle" fill="#f9a8d4" font-size="10">BE-220 / BN-220 / NEO-M8N</text>
     <!-- Ceramic Patch Antenna graphic -->
     <rect x="16" y="52" width="60" height="60" rx="6" fill="#d6d3d1" stroke="#78716c" stroke-width="2"/>
     <circle cx="46" cy="82" r="5" fill="#ca8a04"/>
     <text x="46" y="128" text-anchor="middle" fill="#f5d0fe" font-size="9.5">Lat / Lon / Alt</text>
-    <text x="46" y="142" text-anchor="middle" fill="#f5d0fe" font-size="9.5">UTC (9600 NMEA)</text>
+    <text x="46" y="142" text-anchor="middle" fill="#f5d0fe" font-size="9.5">Auto-Baud NMEA</text>
 
     <!-- 4 GPS Pins on Right Edge -->
     <g text-anchor="end">
@@ -286,12 +286,12 @@
 
   <line x1="56" y1="755" x2="1078" y2="755" stroke="#334155" stroke-width="1.2"/>
 
-  <text x="56" y="782" fill="#38bdf8" font-size="12" font-weight="700">ARDUINO IDE (v1.2.0):</text>
+  <text x="56" y="782" fill="#38bdf8" font-size="12" font-weight="700">ARDUINO IDE (v1.2.1):</text>
   <text x="218" y="782" class="note">Board = <tspan fill="#f8fafc" font-weight="700">Arduino Leonardo</tspan>  |  <tspan font-family="Consolas" fill="#f8fafc">TenMicronUsbReset.ino</tspan>  |  <tspan fill="#4ade80" font-weight="700">Zero external libraries needed</tspan></text>
 
   <text x="56" y="810" fill="#c084fc" font-size="12" font-weight="700">DUAL ASCOM SERVER:</text>
   <text x="218" y="810" class="note"><tspan font-weight="700" fill="#f8fafc">Switch:</tspan> <tspan font-family="Consolas" fill="#e9d5ff">ASCOM.TenMicronReset.Switch</tspan>  +  <tspan font-weight="700" fill="#f8fafc">Weather:</tspan> <tspan font-family="Consolas" fill="#99f6e4">ASCOM.TenMicronReset.ObservingConditions</tspan></text>
-  <text x="218" y="832" class="note">Shared 1 USB-C COM port (~140 mA max) + built-in Ethernet TCP:3490 sync for Temp/Pressure &amp; GPS site.</text>
+  <text x="218" y="832" class="note">Shared 1 USB-C COM port (~180 mA peak) + built-in Ethernet TCP:3490 sync for Temp/Pressure &amp; GPS site.</text>
 
   <text x="56" y="862" fill="#facc15" font-size="12" font-weight="700">PRO MICRO RX LED:</text>
   <text x="218" y="862" class="note">Slow flash (2s) = Idle  |  Solid ON = Relay Closed  |  Med blink = Cooldown  |  Fast blink = Safety Timeout</text>
