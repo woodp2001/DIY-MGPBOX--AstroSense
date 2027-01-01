@@ -160,7 +160,7 @@ namespace ASCOM.TenMicronReset
                 Font = new Font("Segoe UI", 11F, FontStyle.Bold),
                 ForeColor = TextPrimary,
                 Location = new Point(14, 10),
-                Size = new Size(430, 22)
+                Size = new Size(390, 22)
             };
             pnlHeader.Controls.Add(lblTitle);
 
@@ -170,8 +170,8 @@ namespace ASCOM.TenMicronReset
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
                 ForeColor = TextMuted,
                 TextAlign = ContentAlignment.MiddleRight,
-                Location = new Point(448, 10),
-                Size = new Size(290, 22)
+                Location = new Point(408, 10),
+                Size = new Size(330, 22)
             };
             pnlHeader.Controls.Add(_lblConnBadge);
 
@@ -691,8 +691,8 @@ namespace ASCOM.TenMicronReset
             if (hwConnected)
             {
                 string shareNote = clients > 1
-                    ? " (" + clients + " clients sharing port)"
-                    : (_dashboardConnected ? " (Dashboard)" : " (ASCOM Client)");
+                    ? " (" + clients + " clients)"
+                    : (_dashboardConnected ? " (Dashboard)" : " (ASCOM)");
                 _lblConnBadge.Text = "CONNECTED: " + activePort + " | FW " + SharedHardware.FirmwareVersion + shareNote;
                 _lblConnBadge.ForeColor = AccentGreen;
             }
