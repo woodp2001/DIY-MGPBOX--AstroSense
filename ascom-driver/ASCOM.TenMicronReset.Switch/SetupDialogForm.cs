@@ -33,6 +33,7 @@ namespace ASCOM.TenMicronReset
         private readonly TextBox _txtMountIp;
         private readonly NumericUpDown _numMountPort;
         private readonly CheckBox _chkMountAutoSync;
+        private readonly CheckBox _chkSkipWhileTracking;
         private readonly NumericUpDown _numSyncIntervalSec;
         private readonly Button _btnPushWeather;
         private readonly Button _btnPushGps;
@@ -53,7 +54,7 @@ namespace ASCOM.TenMicronReset
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(492, 552);
+            ClientSize = new Size(492, 578);
             BackColor = BgCanvas;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
@@ -111,7 +112,7 @@ namespace ASCOM.TenMicronReset
             y += 126;
 
             // 3. Direct 10Micron Ethernet Auto-Sync
-            Panel grpMount = CreateSectionCard(14, y, 464, 128, "10MICRON DIRECT ETHERNET SYNC (TCP PORT 3490 — N.I.N.A. SAFE)", AccentGreen);
+            Panel grpMount = CreateSectionCard(14, y, 464, 154, "10MICRON DIRECT ETHERNET SYNC (TCP PORT 3490 — N.I.N.A. SAFE)", AccentGreen);
             Controls.Add(grpMount);
 
             var lblIp = new Label { Text = "Mount IP:", ForeColor = TextMuted, Location = new Point(12, 32), Size = new Size(68, 20) };
@@ -139,12 +140,12 @@ namespace ASCOM.TenMicronReset
             {
                 Text = "Auto-sync Temp && Pressure to mount every",
                 ForeColor = TextPrimary,
-                Location = new Point(12, 62),
+                Location = new Point(12, 60),
                 Size = new Size(272, 22)
             };
             _numSyncIntervalSec = new NumericUpDown
             {
-                Location = new Point(286, 61),
+                Location = new Point(286, 59),
                 Size = new Size(64, 23),
                 Minimum = 15,
                 Maximum = 600,
@@ -154,17 +155,25 @@ namespace ASCOM.TenMicronReset
                 ForeColor = TextPrimary,
                 BorderStyle = BorderStyle.FixedSingle
             };
-            var lblSec = new Label { Text = "sec", ForeColor = TextMuted, Location = new Point(356, 64), Size = new Size(34, 20) };
+            var lblSec = new Label { Text = "sec", ForeColor = TextMuted, Location = new Point(356, 62), Size = new Size(34, 20) };
 
-            _btnPushWeather = CreateDarkButton("Push Weather Now", 12, 92, 212, 26, Color.FromArgb(21, 128, 61), Color.White);
-            _btnPushGps     = CreateDarkButton("Sync GPS Site to Mount", 238, 92, 212, 26, Color.FromArgb(109, 40, 217), Color.White);
+            _chkSkipWhileTracking = new CheckBox
+            {
+                Text = "Skip auto-sync while mount is tracking (:Gstat# — safe for unguided subs)",
+                ForeColor = TextMuted,
+                Location = new Point(12, 86),
+                Size = new Size(442, 22)
+            };
+
+            _btnPushWeather = CreateDarkButton("Push Weather Now", 12, 116, 212, 26, Color.FromArgb(21, 128, 61), Color.White);
+            _btnPushGps     = CreateDarkButton("Sync GPS Site to Mount", 238, 116, 212, 26, Color.FromArgb(109, 40, 217), Color.White);
             grpMount.Controls.AddRange(new Control[]
             {
                 lblIp, _txtMountIp, lblTcp, _numMountPort,
-                _chkMountAutoSync, _numSyncIntervalSec, lblSec,
+                _chkMountAutoSync, _numSyncIntervalSec, lblSec, _chkSkipWhileTracking,
                 _btnPushWeather, _btnPushGps
             });
-            y += 136;
+            y += 162;
 
             // 4. Bench Diagnostics
             Panel grpBench = CreateSectionCard(14, y, 464, 92, "BENCH DIAGNOSTICS && DIRECT CONTROL", Color.FromArgb(192, 132, 252));
@@ -326,8 +335,9 @@ namespace ASCOM.TenMicronReset
             _numSoftWaitMs.Value      = cfg.SoftWaitMs;
             _txtMountIp.Text          = cfg.MountIpAddress;
             _numMountPort.Value       = cfg.MountTcpPort;
-            _chkMountAutoSync.Checked = cfg.MountAutoSyncEnabled;
-            _numSyncIntervalSec.Value = cfg.MountSyncIntervalSec;
+            _chkMountAutoSync.Checked     = cfg.MountAutoSyncEnabled;
+            _chkSkipWhileTracking.Checked = cfg.MountSkipSyncWhileTracking;
+            _numSyncIntervalSec.Value     = cfg.MountSyncIntervalSec;
             _chkTrace.Checked         = cfg.TraceEnabled;
         }
 
@@ -358,8 +368,9 @@ namespace ASCOM.TenMicronReset
             current.SoftWaitMs           = (int)_numSoftWaitMs.Value;
             current.MountIpAddress       = _txtMountIp.Text.Trim();
             current.MountTcpPort         = (int)_numMountPort.Value;
-            current.MountAutoSyncEnabled = _chkMountAutoSync.Checked;
-            current.MountSyncIntervalSec = (int)_numSyncIntervalSec.Value;
+            current.MountAutoSyncEnabled       = _chkMountAutoSync.Checked;
+            current.MountSkipSyncWhileTracking = _chkSkipWhileTracking.Checked;
+            current.MountSyncIntervalSec       = (int)_numSyncIntervalSec.Value;
             current.TraceEnabled         = _chkTrace.Checked;
             return current;
         }

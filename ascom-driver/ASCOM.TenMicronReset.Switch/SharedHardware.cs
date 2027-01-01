@@ -96,6 +96,7 @@ namespace ASCOM.TenMicronReset
         public string MountIpAddress { get; set; }
         public int MountTcpPort { get; set; }
         public bool MountAutoSyncEnabled { get; set; }
+        public bool MountSkipSyncWhileTracking { get; set; }
         public int MountSyncIntervalSec { get; set; }
         public string[] SwitchNames { get; set; }
 
@@ -108,6 +109,7 @@ namespace ASCOM.TenMicronReset
             MountIpAddress = string.Empty;
             MountTcpPort = 3490;
             MountAutoSyncEnabled = false;
+            MountSkipSyncWhileTracking = true;
             MountSyncIntervalSec = 60;
             SwitchNames = new[]
             {
@@ -178,6 +180,7 @@ namespace ASCOM.TenMicronReset
                         MountIpAddress = _settings.MountIpAddress,
                         MountTcpPort = _settings.MountTcpPort,
                         MountAutoSyncEnabled = _settings.MountAutoSyncEnabled,
+                        MountSkipSyncWhileTracking = _settings.MountSkipSyncWhileTracking,
                         MountSyncIntervalSec = _settings.MountSyncIntervalSec,
                         SwitchNames = (string[])_settings.SwitchNames.Clone()
                     };
@@ -390,6 +393,7 @@ namespace ASCOM.TenMicronReset
                             defaults.MountIpAddress = profile.GetValue(Switch.DriverProgId, "MountIpAddress", string.Empty, string.Empty);
                             defaults.MountTcpPort = ParseBoundedInt(profile.GetValue(Switch.DriverProgId, "MountTcpPort", string.Empty, "3490"), 1, 65535, 3490);
                             defaults.MountAutoSyncEnabled = string.Equals(profile.GetValue(Switch.DriverProgId, "MountAutoSyncEnabled", string.Empty, "false"), "true", StringComparison.OrdinalIgnoreCase);
+                            defaults.MountSkipSyncWhileTracking = string.Equals(profile.GetValue(Switch.DriverProgId, "MountSkipSyncWhileTracking", string.Empty, "true"), "true", StringComparison.OrdinalIgnoreCase);
                             defaults.MountSyncIntervalSec = ParseBoundedInt(profile.GetValue(Switch.DriverProgId, "MountSyncIntervalSec", string.Empty, "60"), 15, 600, 60);
 
                             for (int i = 0; i < defaults.SwitchNames.Length; i++)
@@ -426,6 +430,7 @@ namespace ASCOM.TenMicronReset
                     MountIpAddress = (newSettings.MountIpAddress ?? string.Empty).Trim(),
                     MountTcpPort = Clamp(newSettings.MountTcpPort, 1, 65535),
                     MountAutoSyncEnabled = newSettings.MountAutoSyncEnabled,
+                    MountSkipSyncWhileTracking = newSettings.MountSkipSyncWhileTracking,
                     MountSyncIntervalSec = Clamp(newSettings.MountSyncIntervalSec, 15, 600),
                     SwitchNames = (string[])newSettings.SwitchNames.Clone()
                 };
@@ -448,6 +453,7 @@ namespace ASCOM.TenMicronReset
                     profile.WriteValue(Switch.DriverProgId, "MountIpAddress", _settings.MountIpAddress);
                     profile.WriteValue(Switch.DriverProgId, "MountTcpPort", _settings.MountTcpPort.ToString(CultureInfo.InvariantCulture));
                     profile.WriteValue(Switch.DriverProgId, "MountAutoSyncEnabled", _settings.MountAutoSyncEnabled ? "true" : "false");
+                    profile.WriteValue(Switch.DriverProgId, "MountSkipSyncWhileTracking", _settings.MountSkipSyncWhileTracking ? "true" : "false");
                     profile.WriteValue(Switch.DriverProgId, "MountSyncIntervalSec", _settings.MountSyncIntervalSec.ToString(CultureInfo.InvariantCulture));
 
                     for (int i = 0; i < _settings.SwitchNames.Length; i++)
@@ -580,7 +586,11 @@ namespace ASCOM.TenMicronReset
                     return;
                 }
                 EnvironmentReading env = GetEnvironment(forceRefresh: true);
-                string summary = TenMicronMountSync.PushWeather(cfg.MountIpAddress, cfg.MountTcpPort, env);
+                string summary = TenMicronMountSync.PushWeather(
+                    cfg.MountIpAddress,
+                    cfg.MountTcpPort,
+                    env,
+                    skipIfTracking: cfg.MountSkipSyncWhileTracking);
                 RecordMountSync(summary);
             }
             catch (Exception ex)

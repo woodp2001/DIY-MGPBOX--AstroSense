@@ -649,7 +649,7 @@ namespace ASCOM.TenMicronReset
             else
             {
                 string autoText = cfg.MountAutoSyncEnabled
-                    ? "Auto-Sync ON (every " + cfg.MountSyncIntervalSec + "s)"
+                    ? ("Auto-Sync ON (" + cfg.MountSyncIntervalSec + "s" + (cfg.MountSkipSyncWhileTracking ? ", paused if tracking)" : ")"))
                     : "Auto-Sync OFF (manual push)";
                 _lblMountTarget.Text = "Mount: " + cfg.MountIpAddress + ":" + cfg.MountTcpPort + "   |   " + autoText;
                 _lblMountTarget.ForeColor = cfg.MountAutoSyncEnabled ? AccentGreen : TextPrimary;

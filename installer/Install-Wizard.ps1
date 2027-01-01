@@ -26,7 +26,7 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
 }
 
 $AppName        = "AstroSense Box (10Micron GM1000HPS V2)"
-$AppVersion     = "1.3.0"
+$AppVersion     = "1.3.1"
 $AppPublisher   = "Patrick Wood"
 $UninstallKey   = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AstroSenseBox"
 $StartMenuDir   = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\AstroSense Box"

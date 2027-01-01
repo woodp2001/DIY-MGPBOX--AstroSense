@@ -2,6 +2,10 @@
 
 All notable changes to **AstroSense Box** are documented in this file.
 
+## [1.3.1] — 2026-12-31
+### Added
+- **Tracking-Safe Refraction Auto-Sync (`:Gstat#` Guard — Enabled by Default):** Added a **"Skip auto-sync while mount is tracking (`:Gstat#` — safe for unguided subs)"** option in **Settings...** (`MountSkipSyncWhileTracking`, default `true`). Before sending `:SRTMP` / `:SRPRS`, background Auto-Sync queries `:Gstat#` on `TCP:3490` and defers cleanly whenever the mount is actively tracking (`0`, `9`, or `10`) so long unguided sub-exposures are never disturbed by mid-frame refraction steps — then pushes automatically when parked, stopped/idle, or slewing between targets. Manual **Push Weather Now** and explicit `SyncMountWeather` calls always push immediately.
+
 ## [1.3.0] — 2026-12-31
 ### Added
 - **Live 10Micron Mount Power-State Detection (`TCP:3490`):** Non-intrusive `:GRTMP#` reachability probe (`TenMicronMountSync.ProbeMountOnline`) runs safely alongside N.I.N.A.'s 10Micron Telescope driver without blocking USB serial polling.

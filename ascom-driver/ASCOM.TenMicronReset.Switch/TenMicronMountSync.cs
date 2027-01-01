@@ -45,7 +45,21 @@ namespace ASCOM.TenMicronReset
             }
         }
 
-        public static string PushWeather(string host, int port, EnvironmentReading env)
+        /// <summary>
+        /// Queries 10Micron mount operational state (:Gstat#):
+        ///   0 = Tracking, 9 = Tracking outside limits, 10 = Satellite tracking.
+        /// </summary>
+        private static bool IsMountTrackingStatus(string gstatReply, out int statusCode)
+        {
+            statusCode = -1;
+            if (!int.TryParse((gstatReply ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out statusCode))
+            {
+                return false;
+            }
+            return statusCode == 0 || statusCode == 9 || statusCode == 10;
+        }
+
+        public static string PushWeather(string host, int port, EnvironmentReading env, bool skipIfTracking = false)
         {
             if (string.IsNullOrWhiteSpace(host))
                 throw new ArgumentException("10Micron mount IP address is empty.");
@@ -74,6 +88,21 @@ namespace ASCOM.TenMicronReset
             {
                 stream.ReadTimeout = IoTimeoutMs;
                 stream.WriteTimeout = IoTimeoutMs;
+
+                if (skipIfTracking)
+                {
+                    string gstat = SendExpectHash(stream, ":Gstat#");
+                    int code;
+                    if (IsMountTrackingStatus(gstat, out code))
+                    {
+                        string deferMsg = string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Deferred: mount {0}:{1} is tracking (:Gstat#={2}) — refraction sync paused",
+                            host, port, code);
+                        SharedHardware.Log("MountSync", deferMsg);
+                        return deferMsg;
+                    }
+                }
 
                 string rT = SendExpectSingleChar(stream, cmdTemp);
                 string rP = SendExpectSingleChar(stream, cmdPres);
