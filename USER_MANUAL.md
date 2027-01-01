@@ -14,7 +14,7 @@
 3. [Prerequisites (Software & Tools)](#3-prerequisites-software--tools)
 4. [Step-by-Step: Flashing the Arduino Pro Micro](#4-step-by-step-flashing-the-arduino-pro-micro)
 5. [Mandatory Bench Safety Verification (Before Plugging Into Mount)](#5-mandatory-bench-safety-verification-before-plugging-into-mount)
-6. [Step-by-Step: Installing the Windows Software & ASCOM Drivers](#6-step-by-step-installing-the-windows-software--ascom-drivers)
+6. [Installing the Windows Software](#6-installing-the-windows-software)
 7. [Verifying Both Drivers in ASCOM Diagnostics](#7-verifying-both-drivers-in-ascom-diagnostics)
 8. [Using the Live Monitor & Control Dashboard](#8-using-the-live-monitor--control-dashboard)
 9. [Understanding Local Station Pressure vs. Sea-Level Pressure](#9-understanding-local-station-pressure-vs-sea-level-pressure)
@@ -203,39 +203,29 @@ Do **not** plug the 3.5 mm TRS cable into your 10Micron GM1000HPS V2 until **all
 
 ---
 
-## 6. Step-by-Step: Installing the Windows Software & ASCOM Drivers
+## 6. Installing the Windows Software
 
-No Visual Studio installation is required, and AstroSense Box runs on **any Windows 10/11 PC** using Windows' built-in `.NET Framework 4.x`:
-- **On Observatory PCs with ASCOM Platform 7.x or 6.6:** The Universal Installer compiles the `Preferred32Bit` ASCOM Local Server, installs into `C:\Program Files\AstroSense Box\`, registers both 64-bit and 32-bit COM/DCOM entries for N.I.N.A., creates shortcuts, and registers an Add/Remove Programs uninstaller.
-- **On Any Windows PC without ASCOM installed:** Either run **`AstroSense-Box-Monitor-Portable-v1.3.1.exe`** directly (zero install, zero Admin/UAC required) or run **`AstroSense-Box-Installer-v1.3.1.exe`**, which automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Smart ON/OFF, Soft Reboot, and 10Micron TCP:3490 sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
+AstroSense Box runs on **any Windows 10 or 11 PC** (x64 or ARM64) with zero extra runtimes to download — just grab one `.exe` from the **[GitHub Releases](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/releases/latest)** page:
 
-### Option A — Universal Graphical Installer (Recommended)
-1. **Download the Windows Installer (or Portable App):**
-   - **Universal Installer:** **`AstroSense-Box-Installer-v1.3.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Installer-v1.3.1.exe))
-   - **Zero-Install Portable App (No ASCOM / No Admin needed):** **`AstroSense-Box-Monitor-Portable-v1.3.1.exe`** ([Direct download](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/raw/main/dist/AstroSense-Box-Monitor-Portable-v1.3.1.exe))
-   - **Or browse the repo:** Open [https://github.com/woodp2001/DIY-MGPBOX--AstroSense](https://github.com/woodp2001/DIY-MGPBOX--AstroSense) → open **`dist/`** → download the `.exe` *(or grab it from the **Releases** sidebar)*.
-   - *(If you already extracted the full GitHub ZIP, both `.exe` files are inside the `dist\` folder. You do **not** need to run the `.ps1` scripts inside `installer\`.)*
-2. Close any running **AstroSense Box** window (and right-click → **Exit** its System Tray icon if running), plus **ASCOM Diagnostics** and **N.I.N.A.**
-3. Double-click **`AstroSense-Box-Installer-v1.3.1.exe`** *(or `Install-AstroSense-Box.cmd` if installing from the extracted ZIP folder)*.
-4. Approve the Windows UAC Administrator prompt if prompted.
-5. Confirm your detected mode (`ASCOM Platform 7.x`, `6.x`, or `Standalone Windows Mode`) and install folder (`C:\Program Files\AstroSense Box`), then click **Install**.
-6. Click **Finish** — the **Live Monitor & Control Dashboard** launches automatically at normal user privilege so N.I.N.A. and ASCOM Diagnostics share the process seamlessly.
+### Recommended — Full Windows Installer (`AstroSense-Box-Installer-v1.3.1.exe`)
+Best for your observatory PC (sets up N.I.N.A. / ASCOM drivers, Desktop & Start Menu shortcuts, N.I.N.A. templates, and an Add/Remove Programs uninstaller):
 
-### Option B — Command-Line Build & Register (Advanced)
-1. Open **Windows PowerShell as Administrator**.
-2. Run:
-   ```powershell
-   cd <project-folder>\ascom-driver
-   powershell -ExecutionPolicy Bypass -File .\Build-And-Register.ps1 -Register
-   ```
-   *(Add `-Platform6` only if running legacy ASCOM Platform 6.6.)*
+1. **Download** **`AstroSense-Box-Installer-v1.3.1.exe`** from [GitHub Releases](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/releases/latest) *(or `dist/` in the repository)*.
+2. **Close** N.I.N.A., ASCOM Diagnostics, and any running AstroSense Box icon in the Windows System Tray.
+3. **Double-click** `AstroSense-Box-Installer-v1.3.1.exe`, approve the Windows prompt, click **Install**, and click **Finish**.
+   - **ASCOM detected (Platform 7.x or 6.6):** Automatically installs and registers both N.I.N.A. drivers — **`AstroSense Box — 10Micron Switch`** (`ASCOM.TenMicronReset.Switch`) and **`AstroSense Box — Weather (BME280)`** (`ASCOM.TenMicronReset.ObservingConditions`).
+   - **No ASCOM installed:** Automatically installs in **Standalone Mode** (full Live Monitor Dashboard, weather graphs, GPS, Smart ON/OFF, Soft Reboot, and 10Micron `TCP:3490` sync). Re-run the installer anytime after installing ASCOM to add the N.I.N.A. drivers.
+4. When you click **Finish**, the **Live Monitor & Control Dashboard** opens automatically.
 
-Both methods register two ASCOM drivers sharing one Local Server process:
-- **`ASCOM.TenMicronReset.Switch`** — *AstroSense Box — 10Micron Switch* (`ISwitchV3`)
-- **`ASCOM.TenMicronReset.ObservingConditions`** — *AstroSense Box — Weather (BME280)* (`IObservingConditionsV2`)
+### Zero-Install Option — Portable App (`AstroSense-Box-Monitor-Portable-v1.3.1.exe`)
+Just want to bench-test the box or run the Live Monitor Dashboard without installing anything?
+1. Download **`AstroSense-Box-Monitor-Portable-v1.3.1.exe`** from [GitHub Releases](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/releases/latest).
+2. **Double-click to run** — no installation, no Administrator prompt, and no ASCOM required.
 
 ### Uninstalling
-Open **Windows Settings → Apps → Installed Apps → `AstroSense Box (10Micron GM1000HPS V2)` → Uninstall** (or use the Start Menu **Uninstall AstroSense Box** shortcut).
+Open **Windows Settings → Apps → Installed Apps → `AstroSense Box` → Uninstall** (or use the Start Menu uninstall shortcut).
+
+*(Advanced / Developers: To install directly from a cloned source folder instead of the `.exe`, double-click `Install-AstroSense-Box.cmd` or run `ascom-driver\Build-And-Register.ps1 -Register` in an Administrator PowerShell window.)*
 
 ---
 

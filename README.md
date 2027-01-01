@@ -80,12 +80,16 @@ Full spreadsheet BOM: [`hardware/V1_PARTS_LIST.csv`](hardware/V1_PARTS_LIST.csv)
 2. Select **Board:** `Arduino Leonardo` and your Pro Micro's COM port.
 3. Click **Upload**. *(If you see `butterfly_recv`, double-tap `RST` to `GND` twice within 0.5 s right as `Uploading...` starts — full walkthrough in Section 4 of [`USER_MANUAL.md`](USER_MANUAL.md). BME280 I2C driver, auto-baud NMEA 0183 GPS parser, hardware I2C timeout, and 2 s AVR watchdog are all built-in with zero external libraries required.)*
 
-### 2. Run on ANY Windows 10/11 PC (With or Without ASCOM!)
-- **Option A — Universal Windows Installer (Recommended — [dist/AstroSense-Box-Installer-v1.3.1.exe](dist/AstroSense-Box-Installer-v1.3.1.exe)):** Works on **any Windows 10/11 PC** using only Windows' built-in `.NET Framework 4.8` (no Visual Studio needed):
-  - If **ASCOM Platform 7.x or 6.6 SP2+** is installed: compiles and registers both ASCOM drivers (`Switch` with 5 channels including Smart ON/OFF + `ObservingConditions`) for N.I.N.A., plus the Live Monitor Dashboard, shortcuts, User Manual, and N.I.N.A. templates.
-  - If **ASCOM Platform is not installed**: automatically installs in **Standalone Windows Mode** (Live Monitor Dashboard, BME280 weather + trend charts, GPS, Smart ON/OFF, Soft Reboot, and 10Micron TCP:3490 Ethernet sync). Re-run the installer anytime after installing ASCOM Platform to add N.I.N.A. drivers.
-- **Option B — Zero-Install Portable App ([dist/AstroSense-Box-Monitor-Portable-v1.3.1.exe](dist/AstroSense-Box-Monitor-Portable-v1.3.1.exe)):** Double-click and run immediately on **any Windows 10/11 PC** (no installation, no Administrator UAC prompt, no ASCOM required — ideal for bench testing or running off a USB drive).
-- **Option C — From Source Folder:** Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd) (or run `ascom-driver/Build-And-Register.ps1 -Register`). *(Run `installer/Build-Standalone-Exe.ps1` on Windows to rebuild both `.exe` packages. Zero Pro Micro firmware reflash needed when upgrading from v1.2.1!)*
+### 2. Install the Windows Software (Works on Any Windows 10/11 PC)
+Download one `.exe` from the **[Latest Release](https://github.com/woodp2001/DIY-MGPBOX--AstroSense/releases/latest)** page and double-click it — no Visual Studio or extra runtimes needed:
+
+1. **Full Installer (Recommended for Observatory PCs):** **`AstroSense-Box-Installer-v1.3.1.exe`**
+   - Close N.I.N.A. (and any running AstroSense tray icon), double-click the installer, click **Install**, and click **Finish**.
+   - **Automatic setup:** If **ASCOM Platform (7.x or 6.6)** is installed, it automatically registers both N.I.N.A. drivers (**Switch** + **Weather**) along with the Live Monitor Dashboard, PDF Manual, and N.I.N.A. templates. If ASCOM isn't installed, it installs in **Standalone Mode** (re-run the installer anytime after installing ASCOM to add N.I.N.A. drivers).
+2. **Portable App (No Install / No Admin Required):** **`AstroSense-Box-Monitor-Portable-v1.3.1.exe`**
+   - Just double-click and run — opens the full Live Monitor Dashboard, BME280 weather, GPS, relay control, and 10Micron `TCP:3490` sync with zero installation (great for quick bench testing or running off a USB drive).
+
+*(Building from source instead? Double-click [`Install-AstroSense-Box.cmd`](Install-AstroSense-Box.cmd). Upgrading from v1.2.1 requires no firmware reflash.)*
 
 ### 3. Configure N.I.N.A. & Import Sequencer Templates
 - **N.I.N.A. → Equipment → Switch:** Select **`AstroSense Box — 10Micron Switch`**
